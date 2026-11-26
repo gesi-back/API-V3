@@ -11,6 +11,10 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
     {
         cResponseProveedores GetList(int pageNumber, int pageSize);
         cResponseProveedor GetItem(int proveedorID);
+
+        cResponseProveedores GetSearchResults(string? expresion, string buscarDatosContacto, int pageNumber, int pageSize,
+                                              string? tiposDeProveedor, string? formasDePago, string? condicionesIVA,
+                                              string? ordenarPor, string? direccion);
     }
 
     /// <summary>
@@ -100,6 +104,78 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
             LoguearInfo("Success Proveedores GetItem proveedorID: " + proveedorID, Endpoint.Maestros.Proveedores("GetItem"), stopwatch, 1, 1, 1);
 
             return oRespuesta;
+        }
+
+        /// <summary>
+        /// Devuelve un resultado de busqueda de proveedores
+        /// </summary>
+        // NUEVO respecto de la V2: la V2 no tenía búsqueda de proveedores. Sigue los mismos pasos que Clientes GetSearchResults.
+        public cResponseProveedores GetSearchResults(string? expresion, string buscarDatosContacto, int pageNumber, int pageSize,
+                                                     string? tiposDeProveedor, string? formasDePago, string? condicionesIVA,
+                                                     string? ordenarPor, string? direccion)
+        {
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            cResponseProveedores oRespuesta = new cResponseProveedores();
+
+            if (string.IsNullOrEmpty(expresion))
+                throw new cCodigoNoDetalladoException("No se detalló la expresion de busqueda");   // → 400
+
+            pageSize = ApiHelper.DevolverTamanoPaginacion(Sesion.TamanoPagina, pageSize);
+
+            try
+            {
+                List<string>? lstCodigosProveedoresERP = proveedoresBLL.GetSearchResults(expresion,
+                                                                                         buscarDatosContacto == "S",
+                                                                                         strTipoProveedor: tiposDeProveedor,
+                                                                                         strFormasDePago: formasDePago,
+                                                                                         strCondicionesIVA: condicionesIVA,
+                                                                                         strOrdenarPor: ordenarPor,
+                                                                                         strDireccion: direccion);
+
+                if (lstCodigosProveedoresERP == null || lstCodigosProveedoresERP.Count == 0)
+                    throw new cDatosNoEncontradosException("No se encontraron resultados");
+
+                // Toma los códigos de la página pedida (si la página no existe lanza cIntervalException)
+                string strCodigosPagina = ApiHelper.DevolverCodigosSeparadosPorComa(lstCodigosProveedoresERP, pageNumber, pageSize);
+
+                // El Core no tiene un GetList por códigos de proveedor: se traen todos una vez
+                // y se dejan los de la página, en el orden que devolvió la búsqueda
+                List<cProveedor> lstTodos = proveedoresBLL.GetList() ?? new List<cProveedor>();
+
+                oRespuesta.proveedores = new List<cProveedor>();
+                foreach (string strCodigo in strCodigosPagina.Split(','))
+                {
+                    cProveedor? oProveedor = lstTodos.FirstOrDefault(x => x.ProveedorID.ToString() == strCodigo.Trim());
+
+                    if (oProveedor != null)
+                        oRespuesta.proveedores.Add(oProveedor);
+                }
+
+                if (oRespuesta.proveedores.Count == 0)
+                    throw new cDatosNoEncontradosException("No se encontraron resultados");
+
+                oRespuesta.success = true;
+                oRespuesta.paginacion = new cPaginacion(lstCodigosProveedoresERP.Count, (int)Math.Ceiling((double)lstCodigosProveedoresERP.Count / pageSize), pageNumber, pageSize, pageNumber);
+
+                LoguearInfo("Success Proveedores GetSearchResults " + expresion, Endpoint.Maestros.Proveedores("GetSearchResults"), stopwatch, lstCodigosProveedoresERP.Count, pageNumber, pageSize);
+
+                return oRespuesta;
+            }
+            catch (cIntervalException oIntervalo)
+            {
+                oRespuesta.paginacion = oIntervalo._paginacion;
+                oRespuesta.error = new cError((int)cCodigosError.cPaginacionExcedida, "Paginación Excedida", ApiErrors.errPaginacionExcedida);
+                oRespuesta.success = true;
+                return oRespuesta;
+            }
+            catch (cDatosNoEncontradosException mensaje)
+            {
+                LoguearInfo("Not Found Proveedores GetSearchResults " + expresion, Endpoint.Maestros.Proveedores("GetSearchResults"), stopwatch, 0, 0, 0);
+
+                oRespuesta.error = new cError((int)cCodigosError.cDatosNoEncontrados, mensaje.Message, ApiErrors.errDatosNoEncontrados);
+                oRespuesta.success = true;
+                return oRespuesta;
+            }
         }
     }
 }

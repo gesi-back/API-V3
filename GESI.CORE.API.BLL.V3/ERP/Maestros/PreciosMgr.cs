@@ -80,21 +80,26 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                 // Pagina los códigos y trae los precios de esa página
                 List<dResultadoConsultaPrecio>? lstPreciosProductos = preciosBLL.GetList(ApiHelper.DevolverCodigosSeparadosPorComa(lstCodigos, pageNumber, pageSize),
                                                                                        CanalesDeVenta.ToArray());
-
+                int totalElementos = 0;
                 if (lstPreciosProductos?.Count > 0)
                 {
+                    totalElementos = lstPreciosProductos.Count;
                     // Igual que la V2: si vienen más filas que el tamaño de página (un producto en varios canales) se recortan
-                    if (lstPreciosProductos.Count > pageSize)
-                        lstPreciosProductos = lstPreciosProductos.Take(pageSize).ToList();
+                    //if (lstPreciosProductos.Count > pageSize)
+                      //  lstPreciosProductos = lstPreciosProductos.Take(pageSize).ToList();
+                    lstPreciosProductos = lstPreciosProductos.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+
+                    if (lstPreciosProductos == null || lstPreciosProductos.Count == 0)
+                        throw new cIntervalException(new cPaginacion(totalElementos, (int)Math.Ceiling((double)totalElementos / pageSize), pageNumber, pageSize, pageNumber));
 
                     oRespuesta.precios = lstPreciosProductos;
-                    oRespuesta.paginacion = new cPaginacion(lstCodigos.Count, (int)Math.Ceiling((double)lstCodigos.Count / pageSize), pageNumber, pageSize, pageNumber);
+                    oRespuesta.paginacion = new cPaginacion(totalElementos, (int)Math.Ceiling((double)totalElementos / pageSize), pageNumber, pageSize, pageNumber);
                     oRespuesta.success = true;
                 }
                 else
                 {
                     // Igual que la V2: sin precios responde success = true, sin lista y con paginaActual = 0
-                    oRespuesta.paginacion = new cPaginacion(lstCodigos.Count, (int)Math.Ceiling((double)lstCodigos.Count / pageSize), pageNumber, pageSize, 0);
+                    oRespuesta.paginacion = new cPaginacion(totalElementos, (int)Math.Ceiling((double)totalElementos / pageSize), pageNumber, pageSize, 0);
                     oRespuesta.success = true;
                 }
 

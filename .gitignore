@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Pruebas de la API: credenciales locales y resultados de cada corrida
+GESI.CORE.API.Tests.V3/configuracion.local.json
+GESI.CORE.API.Tests.V3/Resultados/
+GESI.CORE.API.Tests.V3/ArranqueResultados/

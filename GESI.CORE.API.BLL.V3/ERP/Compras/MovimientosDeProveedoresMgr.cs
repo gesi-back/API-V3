@@ -23,6 +23,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                                                bool incluirPagosProveedores = false,
                                                bool incluirMediosDePago = false,
                                                bool incluirVencimientos = false,
+                                               bool incluirDetalleDeImpuestos = false,
                                                int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize);
 
@@ -123,6 +124,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                                                       bool incluirPagosProveedores = false,
                                                       bool incluirMediosDePago = false,
                                                       bool incluirVencimientos = false,
+                                                      bool incluirDetallesDeImpuestos = false,
                                                       int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                       int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize)
         {
@@ -145,7 +147,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                                                                                                   incluirRelacionesItemsCompras ? 1 : 0,
                                                                                                   incluirPagosProveedores ? 1 : 0,
                                                                                                   incluirMediosDePago ? 1 : 0,
-                                                                                                  0,
+                                                                                                  incluirDetallesDeImpuestos ? 1 : 0,
                                                                                                   claseDeComprobanteID,
                                                                                                   incluirVencimientos ? 1 : 0);
 

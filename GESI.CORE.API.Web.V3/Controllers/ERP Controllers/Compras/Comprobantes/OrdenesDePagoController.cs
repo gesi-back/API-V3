@@ -37,6 +37,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                     string incluirRelacionesItems = "N",
                                                                     string incluirPagosProveedores = "N",
                                                                     string incluirMediosDePago = "N",
+                                                                    string incluirDetalleDeImpuestos  = "N",
                                                                     int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                                     int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize)
             => Responder(() => MovimientosDeProveedoresMgr.GetItem(claves,
@@ -44,6 +45,6 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                    incluirDetalle.Equals("S"),
                                                                    incluirRelacionesItems.Equals("S"),
                                                                    incluirPagosProveedores.Equals("S"),
-                                                                   incluirMediosDePago.Equals("S")));
+                                                                   incluirMediosDePago.Equals("S"),false, incluirDetalleDeImpuestos.Equals("S")));
     }
 }

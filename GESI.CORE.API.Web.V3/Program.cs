@@ -28,6 +28,12 @@ string rutaAppConfig = Path.Combine(AppContext.BaseDirectory, "App.config");
 if (File.Exists(rutaAppConfig))
     AppDomain.CurrentDomain.SetData("APP_CONFIG_FILE", rutaAppConfig);
 
+// NUEVO respecto de la V2: se desactiva la recarga automática de appsettings*.json.
+// Con la API en una unidad de red, el aviso de "archivo cambiado" queda disparado para siempre y el arranque
+// se traba en un bucle de recargas (visto con dotnet-stack: FileConfigurationProvider.OnChangeTokenFired).
+// Si se cambia el appsettings.json en IIS, hay que reciclar el pool (el App.config tiene su propio vigilante, más abajo).
+Environment.SetEnvironmentVariable("DOTNET_hostBuilder__reloadConfigOnChange", "false");
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Igual que la V2: las propiedades string no anulables de las clases del Core (ej. dClavesComprobante.TipoEntidad)

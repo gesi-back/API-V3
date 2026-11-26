@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <None Update="configuracion.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="configuracion.local.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="pruebas.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Bodies\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

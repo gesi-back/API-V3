@@ -37,6 +37,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                     string incluirRelacionesItems = "N",
                                                                     string incluirPagosProveedores = "N",
                                                                     string incluirMediosDePago = "N",
+                                                                    string incluirDetalleDeImpuestos = "N",
                                                                     int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                                     int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize,
                                                                     string incluirVencimientos = "N")
@@ -47,6 +48,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                    incluirPagosProveedores.Equals("S"),
                                                                    incluirMediosDePago.Equals("S"),
                                                                    incluirVencimientos.Equals("S"),
+                                                                   incluirDetalleDeImpuestos.Equals("S"),
                                                                    pageNumber,
                                                                    pageSize));
     }

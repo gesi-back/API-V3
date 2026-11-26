@@ -48,9 +48,20 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Devuelve el link al PDF de los remitos del ERP (máximo 5 por llamada). Los PDF se buscan en el FTP de la empresa.
         /// Igual que la V2: GET con las claves en el body y un resultado por comprobante.
+        /// Se mantiene por compatibilidad con los clientes de la V2; para nuevos desarrollos usar POST v3/GetPdf.
         /// </summary>
-        [HttpPost("Getpdf")]
+        [HttpGet("Getpdf")]
         public async Task<ActionResult<List<cPDFComprobante>>> Getpdf([FromBody] List<GESI.ERP.Core.V3.BO.Dinamicos.dClavesComprobante>? lstClaves)
+            => await ResponderListaAsync(() => MovimientosDeClientesMgr.DevolverJSONPDF(lstClaves, SubTiposComprobantes.sRemito),
+                                         error => new cPDFComprobante { success = false, error = error });
+
+        /// <summary>
+        /// Devuelve el link al PDF de los remitos del ERP (máximo 5 por llamada). Los PDF se buscan en el FTP de la empresa.
+        /// Igual que el GET Getpdf, pero por POST: un GET con body no lo admiten todos los clientes, proxies ni Swagger.
+        /// </summary>
+        // NUEVO respecto de la V2: versión POST del Getpdf.
+        [HttpPost("v3/GetPdf")]
+        public async Task<ActionResult<List<cPDFComprobante>>> GetPdfV3([FromBody] List<GESI.ERP.Core.V3.BO.Dinamicos.dClavesComprobante>? lstClaves)
             => await ResponderListaAsync(() => MovimientosDeClientesMgr.DevolverJSONPDF(lstClaves, SubTiposComprobantes.sRemito),
                                          error => new cPDFComprobante { success = false, error = error });
     }

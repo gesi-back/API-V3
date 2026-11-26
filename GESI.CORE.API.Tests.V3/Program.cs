@@ -35,6 +35,15 @@ namespace GESI.CORE.API.Tests.V3
             // 1. Configuración y lista de pruebas
             cConfiguracion oConfiguracion = JsonSerializer.Deserialize<cConfiguracion>(File.ReadAllText(Path.Combine(carpetaBase, "configuracion.json")), opcionesLectura)
                                             ?? throw new InvalidOperationException("No se pudo leer configuracion.json");
+
+            // configuracion.local.json (no se sube al repositorio): credenciales y valores propios.
+            // Lo que tenga cargado reemplaza a configuracion.json.
+            string rutaLocal = Path.Combine(carpetaBase, "configuracion.local.json");
+            if (File.Exists(rutaLocal))
+            {
+                AplicarConfiguracionLocal(oConfiguracion, File.ReadAllText(rutaLocal));
+                Console.WriteLine("Se usa configuracion.local.json");
+            }
             List<cPrueba> lstPruebas = JsonSerializer.Deserialize<List<cPrueba>>(File.ReadAllText(Path.Combine(carpetaBase, "pruebas.json")), opcionesLectura)
                                        ?? new List<cPrueba>();
 
@@ -96,6 +105,7 @@ namespace GESI.CORE.API.Tests.V3
 
             // 4. Pruebas
             int cantidadOK = 0;
+            int cantidadSinDatos = 0;
             int cantidadFallas = 0;
             int cantidadOmitidas = 0;
             int cantidadDiferentesV2 = 0;
@@ -170,6 +180,21 @@ namespace GESI.CORE.API.Tests.V3
                     color = ConsoleColor.Red;
                     cantidadFallas++;
                 }
+                else if (oPrueba.StatusEsperado == 200 && CodigoDeError(oRespuestaV3.Texto) is 4025 or 7000)
+                {
+                    if (oPrueba.ExigeDatos)
+                    {
+                        resultado = "FALLA";   // la clave salió de una lista anterior: el dato tiene que existir
+                        color = ConsoleColor.Red;
+                        cantidadFallas++;
+                    }
+                    else
+                    {
+                        resultado = "SIN DATOS";
+                        color = ConsoleColor.DarkYellow;
+                        cantidadSinDatos++;
+                    }
+                }
                 else
                 {
                     resultado = "OK";
@@ -180,14 +205,20 @@ namespace GESI.CORE.API.Tests.V3
                 linea = encabezado + resultado.PadRight(9) + oPrueba.Metodo.PadRight(6) + oRespuestaV3.Status + "  " +
                         (oRespuestaV3.Milisegundos + " ms").PadLeft(8) + "  " + oPrueba.Ruta;
 
-                if (resultado == "FALLA")
+                if (resultado == "FALLA" || resultado == "SIN DATOS")
                 {
                     linea += "  -> " + ResumirError(oRespuestaV3.Texto);
                 }
 
-                // 4.3.1 Guardar valores de la respuesta para las pruebas siguientes (ej. el ID creado, o el registro leído para mandarlo en un Update)
+                // 4.3.1 Guardar valores de la respuesta para las pruebas siguientes (ej. el primer ID de la lista para el GetItem).
+                // Un valor cargado a mano en la configuración no se pisa.
                 foreach (KeyValuePair<string, string> guardar in oPrueba.Guardar)
                 {
+                    if (oConfiguracion.Valores.TryGetValue(guardar.Key, out JsonElement valorActual) && TieneValor(valorActual))
+                    {
+                        continue;
+                    }
+
                     JsonElement? valorLeido = LeerRuta(oRespuestaV3.Texto, guardar.Value);
 
                     if (valorLeido.HasValue)
@@ -233,7 +264,7 @@ namespace GESI.CORE.API.Tests.V3
             }
 
             // 5. Resumen
-            string totales = "OK: " + cantidadOK + "   Fallas: " + cantidadFallas + "   Omitidas: " + cantidadOmitidas +
+            string totales = "OK: " + cantidadOK + "   Sin datos: " + cantidadSinDatos + "   Fallas: " + cantidadFallas + "   Omitidas: " + cantidadOmitidas +
                              (compararConV2 ? "   Distintas a la V2: " + cantidadDiferentesV2 : "");
 
             lstResumen.Add("");
@@ -345,6 +376,68 @@ namespace GESI.CORE.API.Tests.V3
             }
 
             return texto;
+        }
+
+        static bool TieneValor(JsonElement valor)
+        {
+            if (valor.ValueKind == JsonValueKind.Null || valor.ValueKind == JsonValueKind.Undefined) return false;
+            if (valor.ValueKind == JsonValueKind.String && valor.GetString() == "") return false;
+            return true;
+        }
+
+        /// <summary>
+        /// Lo que tenga cargado configuracion.local.json reemplaza a configuracion.json.
+        /// Los textos vacíos no reemplazan; los Valores se agregan o reemplazan uno por uno.
+        /// </summary>
+        static void AplicarConfiguracionLocal(cConfiguracion oConfiguracion, string json)
+        {
+            using JsonDocument doc = JsonDocument.Parse(json, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+
+            foreach (JsonProperty propiedad in doc.RootElement.EnumerateObject())
+            {
+                if (propiedad.Name.Equals("Valores", StringComparison.OrdinalIgnoreCase) && propiedad.Value.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (JsonProperty valor in propiedad.Value.EnumerateObject())
+                    {
+                        oConfiguracion.Valores[valor.Name] = valor.Value.Clone();
+                    }
+                    continue;
+                }
+
+                System.Reflection.PropertyInfo? campo = typeof(cConfiguracion).GetProperty(propiedad.Name,
+                    System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.IgnoreCase);
+
+                if (campo == null) continue;
+                if (propiedad.Value.ValueKind == JsonValueKind.String && propiedad.Value.GetString() == "") continue;
+
+                campo.SetValue(oConfiguracion, propiedad.Value.Deserialize(campo.PropertyType, opcionesLectura));
+            }
+        }
+
+        /// <summary>
+        /// Código de error de la respuesta (cResponse.error.code), o 0 si no tiene.
+        /// </summary>
+        static int CodigoDeError(string texto)
+        {
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(texto);
+                JsonElement raiz = doc.RootElement;
+
+                if (raiz.ValueKind == JsonValueKind.Array && raiz.GetArrayLength() > 0) raiz = raiz[0];
+
+                if (raiz.ValueKind == JsonValueKind.Object &&
+                    raiz.TryGetProperty("error", out JsonElement error) && error.ValueKind == JsonValueKind.Object &&
+                    error.TryGetProperty("code", out JsonElement code) && code.TryGetInt32(out int codigo))
+                {
+                    return codigo;
+                }
+            }
+            catch
+            {
+            }
+
+            return 0;
         }
 
         static List<string> BuscarValoresFaltantes(string texto)
@@ -635,6 +728,7 @@ namespace GESI.CORE.API.Tests.V3
         public bool Escritura { get; set; }
         public Dictionary<string, string> Guardar { get; set; } = new();   // nombre del valor → ruta en la respuesta
         public int StatusEsperado { get; set; } = 200;
+        public bool ExigeDatos { get; set; }   // true = "no encontrado" es falla (ej. GetItem con la clave sacada de la lista)
     }
 
     internal class cRespuesta

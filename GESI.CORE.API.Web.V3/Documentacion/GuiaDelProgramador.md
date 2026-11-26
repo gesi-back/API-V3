@@ -248,7 +248,6 @@ Hay que esperar los segundos que indica `Retry-After` antes de reintentar.
 - **Opciones Sí/No:** los parámetros del tipo `incluirDetalle`, `costos` o `stock` reciben `"S"` o `"N"` (por defecto `"N"`).
 - **Fechas:** formato ISO 8601, `AAAA-MM-DD` o `AAAA-MM-DDTHH:mm:ss`.
 - **Listas de códigos:** separados por coma, por ejemplo `codigos=1,2,3`.
-- **GET con body:** algunos endpoints de consulta (por ejemplo, los `Getpdf` de comprobantes) reciben las claves en el body de un `GET`. Hay que usar un cliente HTTP que permita enviar body en un GET.
 - **Nombres de los campos:** se respetan mayúsculas y minúsculas tal como aparecen en esta documentación.
 
 ---

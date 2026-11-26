@@ -80,6 +80,7 @@ namespace GESI.CORE.API.BO.V3.ERP.Ventas
             DescuentoPorcentaje = padre.DescuentoPorcentaje;
             Redondeo = padre.Redondeo;
             SaldoPendiente = padre.SaldoPendiente;
+            Pendiente = padre.Pendiente;
             
             RelacionesDeItems = new List<cRelacionItemVenta>();
 

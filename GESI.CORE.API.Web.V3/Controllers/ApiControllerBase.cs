@@ -103,9 +103,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
             };
 
             var esDesarrollo = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
-            var mensaje = status == HttpStatusCode.InternalServerError && !esDesarrollo
-                ? "Ocurrió un error interno al procesar la solicitud."   // en producción no mostramos el detalle técnico
-                : real.Message;
+            var mensaje = real.Message;
 
             var sesion = HttpContext.RequestServices.GetRequiredService<IApiSessionManager>();
             var apiLogger = HttpContext.RequestServices.GetRequiredService<IApiLogger>();
