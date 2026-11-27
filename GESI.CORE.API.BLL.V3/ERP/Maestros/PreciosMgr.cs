@@ -77,8 +77,10 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                     }
                 }
 
+                string codigosAObtenerPrecio = string.Join(",", lstCodigos);
+
                 // Pagina los códigos y trae los precios de esa página
-                List<dResultadoConsultaPrecio>? lstPreciosProductos = preciosBLL.GetList(ApiHelper.DevolverCodigosSeparadosPorComa(lstCodigos, pageNumber, pageSize),
+                List<dResultadoConsultaPrecio>? lstPreciosProductos = preciosBLL.GetList(codigosAObtenerPrecio,
                                                                                        CanalesDeVenta.ToArray());
                 int totalElementos = 0;
                 if (lstPreciosProductos?.Count > 0)

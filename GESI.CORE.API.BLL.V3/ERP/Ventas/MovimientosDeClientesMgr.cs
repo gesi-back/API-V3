@@ -225,7 +225,6 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
             catch (cIntervalException oIntervalo)
             {
                 oRespuesta.paginacion = oIntervalo._paginacion;
-                oRespuesta.success = true;
                 oRespuesta.error = new cError((int)cCodigosError.cPaginacionExcedida, "Paginación Excedida", ApiErrors.errPaginacionExcedida);
 
                 return oRespuesta;

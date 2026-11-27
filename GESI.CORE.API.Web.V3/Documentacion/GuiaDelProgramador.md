@@ -223,7 +223,7 @@ Hay que esperar los segundos que indica `Retry-After` antes de reintentar.
 | 403 | El usuario no tiene permiso para la operación, la empresa o la sucursal. |
 | 404 | No existe el registro pedido. |
 | 429 | Se superó el límite de solicitudes. |
-| 500 | Error interno. El detalle técnico no se devuelve; queda registrado y Grupo ESI recibe un aviso. |
+| 500 | Error interno. El detalle técnico no se devuelve; queda registrado y Grupo ESI recibe un aviso. El mensaje trae una referencia (sección 8.1). |
 
 | `code` | `error` | Significado |
 |---|---|---|
@@ -240,6 +240,27 @@ Hay que esperar los segundos que indica `Retry-After` antes de reintentar.
 | 429 | RATE_LIMIT_EXCEEDED | Se superó el límite de solicitudes |
 | 5001 | INTERNAL_SERVER_ERROR | Error interno al generar el token |
 | 5002 | INTERNAL_SERVER_ERROR | Error interno de la aplicación |
+
+#### 8.1 Referencia de la solicitud (`X-Request-ID`)
+
+Cada respuesta de la API, con o sin error, trae el encabezado `X-Request-ID` con un código único de 12 caracteres, por ejemplo `4b5a8a646b8d`. Identifica esa solicitud en los registros de Grupo ESI.
+
+En los errores 500 la misma referencia viene también en el mensaje:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": 5002,
+    "message": "Error interno de la API. Informe esta referencia a soporte: 4b5a8a646b8d",
+    "error": "INTERNAL_SERVER_ERROR"
+  }
+}
+```
+
+**Al reportar un error a soporte, informe esa referencia.** Con ella se ubica la solicitud exacta y su causa, sin depender de la fecha, la hora ni el usuario. Se recomienda guardar el `X-Request-ID` en el registro de errores de su sistema.
+
+Desde un navegador, el encabezado se puede leer con `response.headers.get("X-Request-ID")`; la API lo expone por CORS.
 
 ---
 

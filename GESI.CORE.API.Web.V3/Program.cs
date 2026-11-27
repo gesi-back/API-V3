@@ -223,10 +223,21 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// NUEVO respecto de la V2: cada request recibe un identificador corto que vuelve en el encabezado X-Request-ID
+// y queda en el log de errores. Si un cliente reporta un error, con ese código se encuentra la línea exacta del log.
+app.Use(async (context, next) =>
+{
+    string requestID = Guid.NewGuid().ToString("N").Substring(0, 12);
+    context.TraceIdentifier = requestID;
+    context.Response.Headers["X-Request-ID"] = requestID;
+    await next();
+});
+
 app.UseCors(x => x
             .AllowAnyOrigin()
             .AllowAnyMethod()
-            .AllowAnyHeader());
+            .AllowAnyHeader()
+            .WithExposedHeaders("X-Request-ID"));   // NUEVO respecto de la V2: para que un front en el navegador pueda leerlo
 
 // Va antes que todo lo demás: una solicitud que excede el límite se rechaza sin tocar la base
 app.UseRateLimiter();

@@ -7,6 +7,12 @@
 **Alcance:** solo lecturas. Las escrituras (altas, modificaciones, bajas) no se ejecutaron.
 **Comparación con la V2:** no se hizo (no hay `UrlV2` configurada).
 
+> **Actualización 27/11/2026:**
+> - Las 3 fallas de base de datos (2.A) están resueltas: se volvieron a probar y responden 200 con datos.
+> - Nuevo endpoint `GET api/Maestros/Proveedores/GetSearchResults`: responde 200 con datos (hubo que dar `GRANT EXECUTE` sobre su procedimiento).
+> - `Getpdf` resuelto (3.1), cuelgue al iniciar corregido (3.3) y los 500 ahora traen una referencia para ubicarlos en el log (3.6).
+> - Quedan abiertas las secciones 2.B (Stock `GetItem`) y 2.C (PDF de Pedidos, Presupuestos y Remitos).
+
 ---
 
 ## 1. Resumen
@@ -21,12 +27,12 @@
 
 Las 11 fallas, agrupadas por causa:
 
-| Causa | Fallas | ¿Hay que corregir la API? |
-|---|---|---|
-| A. La base de datos no está actualizada para el Core V3 | 3 | No: hay que actualizar la base |
-| B. El `GetItem` de Stock no encuentra comprobantes que existen | 4 | A confirmar: la API hace lo mismo que la V2; el problema está en el Core o en el procedimiento |
-| C. `Getpdf` de Pedidos, Presupuestos y Remitos no encuentra el PDF | 3 | No: la V3 busca igual que la V2; probablemente no hay esos PDF en el FTP |
-| D. La prueba estaba mal planteada | 1 | No: ya se corrigió la prueba |
+| Causa | Fallas | ¿Hay que corregir la API? | Estado (27/11) |
+|---|---|---|---|
+| A. La base de datos no está actualizada para el Core V3 | 3 | No: hay que actualizar la base | **Resuelto** |
+| B. El `GetItem` de Stock no encuentra comprobantes que existen | 4 | A confirmar: la API hace lo mismo que la V2; el problema está en el Core o en el procedimiento | Abierto |
+| C. `Getpdf` de Pedidos, Presupuestos y Remitos no encuentra el PDF | 3 | No: la V3 busca igual que la V2; probablemente no hay esos PDF en el FTP | Abierto |
+| D. La prueba estaba mal planteada | 1 | No: ya se corrigió la prueba | **Resuelto** |
 
 ---
 
@@ -51,6 +57,10 @@ GET api/Ventas/Repartos/GetComprobantesNoAsignados?fechadesde=2026-01-01&fechaha
 ```
 
 > Cada uno de estos 500 dispara la notificación remota a Grupo ESI. Hasta que se actualice la base, cualquier cliente que los llame genera avisos.
+
+**Resuelto 27/11/2026:** la base se actualizó. Se volvieron a correr las pruebas de Productos (8 OK, incluido `GetHistorialDeCostos`), Zonas (OK, 12 zonas) y Repartos (3 OK, incluido `GetComprobantesNoAsignados`), sin fallas.
+
+**Mismo tipo de problema, también resuelto:** el nuevo `GET api/Maestros/Proveedores/GetSearchResults` daba 500 con *"Se denegó el permiso EXECUTE en el objeto 'usp_erp_Proveedores_GetByExpresionDeBusqueda'"*. Se dio el permiso y ahora responde 200 con datos. **Al instalar el procedimiento en cada base de cliente, hay que dar el mismo `GRANT EXECUTE` al usuario de la API.**
 
 ---
 
@@ -205,7 +215,16 @@ Los dos son coherentes consigo mismos, pero un cliente que use los dos tiene que
 
 ### 3.6 Detalle técnico de los errores 500
 
-En las respuestas de esta corrida se ve el mensaje de SQL Server porque la API corría en modo **Development**. En producción, la API devuelve un mensaje genérico (`ApiControllerBase.cs`, línea 106). Es el comportamiento esperado.
+En las respuestas de esta corrida se ve el mensaje de SQL Server porque la API corría en modo **Development**.
+
+**Corrección 27/11/2026:** al revisarlo se vio que en realidad **también en producción** se devolvía el error interno tal cual (en `ArmarError` se calculaba `esDesarrollo` pero no se usaba). Un cliente podía ver nombres de procedimientos, tablas o de la base. Además, ningún error traía un dato para ubicarlo en el log. Cambios:
+
+- Cada solicitud recibe un identificador de 12 caracteres, que vuelve en el encabezado `X-Request-ID` (expuesto por CORS) y encabeza la línea del log de errores: `[4b5a8a646b8d] Endpoint: mensaje real`.
+- En los **500**, fuera de Development, el mensaje es *"Error interno de la API. Informe esta referencia a soporte: 4b5a8a646b8d"*. En Development se muestra el error real más la referencia.
+- La notificación remota incluye la referencia.
+- Los 400, 403 y 404 no cambian: su mensaje le sirve al cliente. El JSON tiene los mismos campos que la V2.
+
+Probado en Production y Development con un endpoint temporal que lanzaba un error (ya eliminado): la referencia de la respuesta coincide con la del log. Documentado en la guía del programador, sección 8.1.
 
 ---
 
@@ -235,11 +254,11 @@ En las respuestas de esta corrida se ve el mensaje de SQL Server porque la API c
 
 ## 5. Próximos pasos sugeridos
 
-1. Actualizar la base con los scripts del Core V3 y volver a correr las pruebas de la sección 2.A.
+1. ~~Actualizar la base con los scripts del Core V3 y volver a correr las pruebas de la sección 2.A.~~ Hecho (27/11).
 2. Revisar `usp_erp_MovimientosDeStock_GetByIDs` para la sección 2.B, y probar la misma clave en la V2.
 3. Revisar en el FTP si existen PDF de Pedidos, Presupuestos y Remitos y con qué nombre (2.C).
-4. Decidir GET o POST para los `Getpdf` (3.1) y optimizar la búsqueda en el FTP (3.2).
-5. Publicar en IIS desde disco local y desarrollar con el repositorio en disco local (3.3).
+4. ~~Decidir GET o POST para los `Getpdf` (3.1).~~ Hecho (25/11). Falta optimizar la búsqueda en el FTP (3.2).
+5. Confirmar con arranques en frío la corrección del cuelgue al iniciar (3.3). Igual se recomienda publicar en IIS desde disco local.
 6. Correr las pruebas con `UrlV2` configurada, para comparar cada respuesta con la V2 campo por campo.
 7. Correr las escrituras en una base de prueba.
 

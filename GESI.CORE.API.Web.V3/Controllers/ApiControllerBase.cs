@@ -103,7 +103,17 @@ namespace GESI.CORE.API.Web.V3.Controllers
             };
 
             var esDesarrollo = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
+            string requestID = HttpContext.TraceIdentifier;   // lo asigna el middleware de Program.cs (encabezado X-Request-ID)
             var mensaje = real.Message;
+
+            // NUEVO respecto de la V2: en los 500 el cliente recibe la referencia del request para ubicarlo en el log.
+            // Fuera de Development no se muestra el error interno (puede traer nombres de bases, tablas o SQL);
+            // el detalle completo queda solo en el log, con la misma referencia.
+            // Los 400/404/403 no cambian: su mensaje le sirve al cliente para corregir el pedido.
+            if (status == HttpStatusCode.InternalServerError)
+                mensaje = esDesarrollo
+                    ? real.Message + " (Referencia: " + requestID + ")"
+                    : "Error interno de la API. Informe esta referencia a soporte: " + requestID;
 
             var sesion = HttpContext.RequestServices.GetRequiredService<IApiSessionManager>();
             var apiLogger = HttpContext.RequestServices.GetRequiredService<IApiLogger>();
@@ -114,7 +124,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
             string parametros = Request.QueryString.ToString();
 
             apiLogger.LoguearSucesosAPI(
-                $"{endpoint}: {real.Message}", tTiposDeError.tError,
+                $"[{requestID}] {endpoint}: {real.Message}", tTiposDeError.tError,
                 usuario, ruta,
                 empresaID, sesion.Iniciada ? sesion.SucursalID : 0,
                 codigoErrorInterno: codigo,
@@ -129,7 +139,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
             if (status == HttpStatusCode.InternalServerError && !real.Message.Contains("10100"))
             {
                 string titulo = "Error API EmpresaID:" + empresaID + " Fecha:" + DateTime.Now;
-                string mensajeNotificacion = real.Message + " Endpoint:" + ruta + " Parametros: " + parametros + " Usuario: " + usuario;
+                string mensajeNotificacion = real.Message + " Endpoint:" + ruta + " Parametros: " + parametros + " Usuario: " + usuario + " Referencia: " + requestID;
 
                 _ = Task.Run(() => EnviarNotificacionRemotaAsync(titulo, mensajeNotificacion, usuario, ruta, empresaID, apiLogger));
             }
