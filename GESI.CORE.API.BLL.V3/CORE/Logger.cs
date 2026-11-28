@@ -9,6 +9,12 @@ namespace GESI.CORE.API.BLL.V3.CORE
      
     public interface IApiLogger
     {
+        /// <summary>
+        /// NUEVO respecto de la V2: referencia del request (encabezado X-Request-ID). La asigna Program.cs al
+        /// empezar cada request y se agrega al principio de la descripción de cada línea del log.
+        /// </summary>
+        string Referencia { get; set; }
+
         void LoguearSucesosAPI(string? strDescripcionError,
                                string? strTipo,
                                string? usuario,
@@ -34,6 +40,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
         // Carpeta de la aplicación (más confiable que GetCurrentDirectory cuando corre en IIS o como servicio)
         private static readonly string CarpetaLogs = Path.Combine(AppContext.BaseDirectory, "logs");
 
+        public string Referencia { get; set; } = "";
+
         public void LoguearSucesosAPI(string? strDescripcionError,
                                       string? strTipo,
                                       string? usuario,
@@ -51,6 +59,10 @@ namespace GESI.CORE.API.BLL.V3.CORE
                                       string Agent = "")
         {
             var mes = DateTime.Now.ToString("yyyy-MM");
+
+            // NUEVO respecto de la V2: la referencia del request va al principio de la descripción, ej. "[4b5a8a646b8d] ..."
+            if (!string.IsNullOrEmpty(Referencia))
+                strDescripcionError = "[" + Referencia + "] " + strDescripcionError;
 
             (string carpeta, string archivo)? destino = strTipo switch
             {

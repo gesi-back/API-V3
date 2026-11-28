@@ -124,7 +124,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
             string parametros = Request.QueryString.ToString();
 
             apiLogger.LoguearSucesosAPI(
-                $"[{requestID}] {endpoint}: {real.Message}", tTiposDeError.tError,
+                $"{endpoint}: {real.Message}", tTiposDeError.tError,   // la referencia la agrega el logger
                 usuario, ruta,
                 empresaID, sesion.Iniciada ? sesion.SucursalID : 0,
                 codigoErrorInterno: codigo,

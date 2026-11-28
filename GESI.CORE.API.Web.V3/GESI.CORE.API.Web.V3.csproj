@@ -5,6 +5,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>GESI.CORE.API.Web.V3</RootNamespace>
+    <!-- Versión de la API: la devuelve GET /api/Version.
+         Los dos primeros números (3.0) se cambian a mano solo ante cambios grandes.
+         El resto se arma solo en cada compilación/publicación con la fecha y hora: 3.0.AAAAMMDD.HHmm
+         (va en InformationalVersion porque AssemblyVersion no admite números mayores a 65535). -->
+    <Version>3.0.0</Version>
+    <InformationalVersion>3.0.$([System.DateTime]::Now.ToString("yyyyMMdd")).$([System.DateTime]::Now.ToString("HHmm"))</InformationalVersion>
     <!-- Swagger: los /// <summary> de los controllers salen como descripción de cada endpoint (1591 = comentario XML faltante) -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>

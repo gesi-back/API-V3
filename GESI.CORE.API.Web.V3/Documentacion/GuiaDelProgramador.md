@@ -15,6 +15,20 @@ Para consumir la API se necesita:
 
 Todas las solicitudes y respuestas son **JSON en UTF-8** (`Content-Type: application/json`).
 
+#### Versión de la API
+
+`GET /api/Version` devuelve la versión instalada. Solo requiere el encabezado `GrupoESI` (no hace falta token ni API Key), así que se puede consultar antes del login para verificar que la integración corre contra la versión esperada:
+
+```json
+{
+  "success": true,
+  "error": null,
+  "version": "3.0.20261128.1015",
+  "fechaCompilacion": "2026-11-28T10:15:00",
+  "framework": ".NET 10.0.0"
+}
+```
+
 ---
 
 ### 2. Encabezados
@@ -24,7 +38,7 @@ Todas las solicitudes y respuestas son **JSON en UTF-8** (`Content-Type: applica
 | `GrupoESI` | **Sí, en todas las solicitudes** (incluido el login) | Valor provisto por Grupo ESI. Si falta, la API responde 400. |
 | `Authorization` | Sí, si se usa token | `Bearer {token}` obtenido en el login. |
 | `GrupoESI-ApiKey` | Sí, si se usa API Key | Reemplaza al token. No se envían los dos. |
-| `empresaID` y `sucursalID` | No | Para operar con una empresa o sucursal distinta de la predeterminada del usuario. Van **los dos juntos** y numéricos. |
+| `empresaID` y `sucursalID` | No | Para operar con una empresa o sucursal distinta de la predeterminada del usuario. Numéricos. Se puede enviar solo `empresaID` (ver sección 4); `sucursalID` solo, sin `empresaID`, se rechaza. |
 | `Content-Type` | En POST / PUT / PATCH | `application/json` |
 
 ---
@@ -111,7 +125,9 @@ Una API Key inválida responde `401`.
 ### 4. Empresa y sucursal
 
 Cada usuario tiene una empresa y una sucursal predeterminadas, y todas las operaciones se hacen con ellas.
-Si el usuario puede operar con otras, se indican en cada solicitud con los encabezados `empresaID` y `sucursalID` (los dos juntos).
+Si el usuario puede operar con otras, se indican en cada solicitud con los encabezados `empresaID` y `sucursalID`.
+
+Si se envía solo `empresaID`, se usa la sucursal predeterminada del usuario; si el usuario no tiene una sucursal predeterminada, se usa la sucursal `1`.
 
 Los datos que se graban (comprobantes, asientos, etc.) siempre quedan en la empresa de la sesión, aunque el body indique otra `empresaID`.
 

@@ -230,6 +230,10 @@ app.Use(async (context, next) =>
     string requestID = Guid.NewGuid().ToString("N").Substring(0, 12);
     context.TraceIdentifier = requestID;
     context.Response.Headers["X-Request-ID"] = requestID;
+    context.Items["CorrelationId"] = requestID;   // lo toma la sesión del ERP (IApiSessionManager.CorrelationId)
+
+    // El logger es uno por request: todas las líneas que escriba (controllers, Mgr, middlewares) llevan la referencia
+    context.RequestServices.GetRequiredService<IApiLogger>().Referencia = requestID;
     await next();
 });
 

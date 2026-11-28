@@ -88,7 +88,21 @@ namespace GESI.CORE.API.Web.V3.Middleware
             empresaId = oAPIHabilitacion.EmpresaID;
             sucursalId = oAPIHabilitacion.SucursalID;
 
-            if (vieneEmpresa || vieneSucursal)
+            if (vieneEmpresa && !vieneSucursal)
+            {
+                // NUEVO respecto de la V2: si viene solo empresaID, la sucursal sale de la habilitación del usuario;
+                // si la habilitación no tiene sucursal (0), se usa la sucursal 1.
+                if (!int.TryParse(req.Headers[HeaderEmpresa], out empresaId))
+                {
+                    await ResponderError(context, HttpStatusCode.BadRequest, 0,
+                        $"'{HeaderEmpresa}' debe ser numérico.");
+                    return;
+                }
+
+                if (sucursalId == 0)
+                    sucursalId = 1;
+            }
+            else if (vieneEmpresa || vieneSucursal)
             {
                 if (!int.TryParse(req.Headers[HeaderEmpresa], out empresaId) || !int.TryParse(req.Headers[HeaderSucursal], out sucursalId))
                 {

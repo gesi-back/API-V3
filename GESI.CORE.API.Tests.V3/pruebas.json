@@ -84,6 +84,7 @@
   { "Nombre": "Maestros Productos update-partial", "Metodo": "PATCH", "Ruta": "api/Maestros/Productos/update-partial", "Query": "", "Escritura": true },
   { "Nombre": "Maestros Proveedores GetList", "Metodo": "GET", "Ruta": "api/Maestros/Proveedores/GetList", "Query": "pageNumber=1&pageSize={{PageSize}}", "Guardar": { "ProveedorID": "$.proveedores[0].proveedorID" } },
   { "Nombre": "Maestros Proveedores GetItem", "Metodo": "GET", "Ruta": "api/Maestros/Proveedores/GetItem", "Query": "proveedorid={{ProveedorID}}", "ExigeDatos": true },
+  { "Nombre": "Version", "Metodo": "GET", "Ruta": "api/Version" },
   { "Nombre": "Maestros Proveedores GetSearchResults", "Metodo": "GET", "Ruta": "api/Maestros/Proveedores/GetSearchResults", "Query": "expresion={{Expresion}}&pageNumber=1&pageSize={{PageSize}}" },
   { "Nombre": "Maestros PuntosDeVenta GetList", "Metodo": "GET", "Ruta": "api/Maestros/PuntosDeVenta/GetList", "Query": "pageNumber=1&pageSize={{PageSize}}", "Guardar": { "PuntoDeVentaID": "$.puntosDeVenta[0].puntoDeVentaID" } },
   { "Nombre": "Maestros PuntosDeVenta GetItem", "Metodo": "GET", "Ruta": "api/Maestros/PuntosDeVenta/GetItem", "Query": "puntoDeVentaID={{PuntoDeVentaID}}", "ExigeDatos": true },
