@@ -112,8 +112,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
             }
             catch (cIntervalException oIntervalo)
             {
-                oRespuesta.paginacion = oIntervalo._paginacion;
-                oRespuesta.success = true;
+                oRespuesta.paginacion = oIntervalo._paginacion;                
                 oRespuesta.error = new cError((int)cCodigosError.cPaginacionExcedida, "Paginación Excedida", ApiErrors.errPaginacionExcedida);
                 return oRespuesta;
             }

@@ -17,8 +17,9 @@ namespace GESI.CORE.API.BLL.V3
         /// <summary>Empresa y sucursal por defecto del usuario (ex SetearMgrAPIParaMiddleware).</summary>
         cAPIHabilitaciones? ObtenerHabilitacionAPIDelUsuario(string usuarioID);
 
-        /// <summary>El usuario puede operar en la empresa/sucursal pedida por headers.</summary>
-        bool UsuarioPuedeOperar(string usuarioID, int empresaID, int sucursalID);
+        /// <summary>El usuario puede operar en la empresa/sucursal pedida por headers.
+        /// Devuelve también la razón social de la empresa (vacía si no puede operar).</summary>
+        bool UsuarioPuedeOperar(string usuarioID, int empresaID, int sucursalID, out string razonSocial);
     }
 
     internal sealed class AccesoApiServicio(IAPILoginBLL apiLogin,IAPIHabilitacionesBLL apiHabilitaciones,IEmpresasBLL empresasBLL) : IAccesoApiServicio
@@ -41,8 +42,9 @@ namespace GESI.CORE.API.BLL.V3
         }
 
 
-        public bool UsuarioPuedeOperar(string usuarioID, int empresaID, int sucursalID)
+        public bool UsuarioPuedeOperar(string usuarioID, int empresaID, int sucursalID, out string razonSocial)
         {
+            razonSocial = "";
             List<cEmpresa> lstEmpresasHabilitadas = empresasBLL.GetListByUsuario(usuarioID);
 
             cEmpresa? oEmpresa = lstEmpresasHabilitadas.FirstOrDefault(x => x.EmpresaID == empresaID);
@@ -55,7 +57,12 @@ namespace GESI.CORE.API.BLL.V3
 
                 if (oSucursal == null)
                     return false;
-                else return true;
+                else
+                {
+                    // NUEVO respecto de la V2: la razón social queda en la sesión para la notificación remota de errores
+                    razonSocial = oEmpresa.RazonSocial ?? "";
+                    return true;
+                }
             }
         }
     }

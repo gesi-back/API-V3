@@ -40,6 +40,9 @@ namespace GESI.CORE.API.BLL.V3
 
         bool UsuarioExterno { get; }
 
+        /// <summary>NUEVO respecto de la V2: razón social de la empresa de la sesión (la usa la notificación remota de errores).</summary>
+        string RazonSocial { get; set; }
+
         void Iniciar(int empresaID, int sucursalID, string usuario, string metodoAutenticacion,
                      string? correlationId, string? remoteIP, string? forwarded, string? userAgent,string? categoriasIDs, string? costosxproveedor, string? estadoProductos, string? releePreciosAlImportarComprobantes,string? almacenes,
                      string? tiposDeClientes = null, bool usuarioExterno = false);
@@ -73,6 +76,8 @@ namespace GESI.CORE.API.BLL.V3
         public string? TiposDeClientes { get; private set; } = null;
 
         public bool UsuarioExterno { get; private set;  } = false;
+
+        public string RazonSocial { get; set; } = "";
 
 
 

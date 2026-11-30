@@ -122,7 +122,7 @@ namespace GESI.CORE.API.Web.V3.Middleware
                 }
             }
 
-            if (!acceso.UsuarioPuedeOperar(usuario, empresaId, sucursalId))
+            if (!acceso.UsuarioPuedeOperar(usuario, empresaId, sucursalId, out string razonSocial))
             {
                 await ResponderError(context, HttpStatusCode.Forbidden, 0,
                     $"El usuario no está habilitado para la empresa {empresaId} / sucursal {sucursalId}.");
@@ -137,6 +137,8 @@ namespace GESI.CORE.API.Web.V3.Middleware
                 userAgent: agent,oAPIHabilitacion.CategoriasIDs, oAPIHabilitacion.CostosDeProveedor, oAPIHabilitacion.Estados, oAPIHabilitacion.ReleerPreciosAlImportarComprobantes, oAPIHabilitacion.AlmacenesIDs,
                 tiposDeClientes: oAPIHabilitacion.TiposDeCliente,
                 usuarioExterno: oAPIHabilitacion.UsuarioExterno);
+
+            sesion.RazonSocial = razonSocial;
 
             
 

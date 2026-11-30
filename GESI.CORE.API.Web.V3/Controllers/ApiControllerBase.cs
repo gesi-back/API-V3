@@ -138,8 +138,13 @@ namespace GESI.CORE.API.Web.V3.Controllers
             // Igual que la V2: los errores de permisos (mensaje con "10100") no avisan aunque lleguen como error genérico.
             if (status == HttpStatusCode.InternalServerError && !real.Message.Contains("10100"))
             {
-                string titulo = "Error API EmpresaID:" + empresaID + " Fecha:" + DateTime.Now;
-                string mensajeNotificacion = real.Message + " Endpoint:" + ruta + " Parametros: " + parametros + " Usuario: " + usuario + " Referencia: " + requestID;
+                // NUEVO respecto de la V2: se agregan la razón social de la empresa y la URL donde corre la API
+                string razonSocial = sesion.RazonSocial;
+                string urlAPI = Request.Scheme + "://" + Request.Host + Request.PathBase;
+
+                string titulo = "Error API EmpresaID:" + empresaID + (razonSocial != "" ? " (" + razonSocial + ")" : "") + " Fecha:" + DateTime.Now;
+                string mensajeNotificacion = real.Message + " Endpoint:" + ruta + " Parametros: " + parametros + " Usuario: " + usuario +
+                                             " Empresa: " + razonSocial + " URL API: " + urlAPI + " Referencia: " + requestID;
 
                 _ = Task.Run(() => EnviarNotificacionRemotaAsync(titulo, mensajeNotificacion, usuario, ruta, empresaID, apiLogger));
             }
@@ -183,7 +188,10 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     return;
                 }
 
-                await GESI.CORE.V3.Utilidades.NotificacionRemota
+               
+                //TODO: ENVIAR LA RAZON SOCIAL . LA URL DONDE CORRE LA API.
+
+             var xx =    await GESI.CORE.V3.Utilidades.NotificacionRemota
                        .SendAsync(url, sharedSecret, titulo, mensaje, new Dictionary<string, object?>())
                        .ConfigureAwait(false);
 
