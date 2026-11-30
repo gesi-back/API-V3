@@ -188,10 +188,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     return;
                 }
 
-               
-                //TODO: ENVIAR LA RAZON SOCIAL . LA URL DONDE CORRE LA API.
-
-             var xx =    await GESI.CORE.V3.Utilidades.NotificacionRemota
+                await GESI.CORE.V3.Utilidades.NotificacionRemota
                        .SendAsync(url, sharedSecret, titulo, mensaje, new Dictionary<string, object?>())
                        .ConfigureAwait(false);
 
