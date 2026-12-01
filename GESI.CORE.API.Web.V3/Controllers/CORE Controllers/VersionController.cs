@@ -38,9 +38,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
             cResponseVersion respuesta = new cResponseVersion
             {
                 success = true,
-                version = version,
-                fechaCompilacion = System.IO.File.GetLastWriteTime(ensamblado.Location),
-                framework = RuntimeInformation.FrameworkDescription
+                version = version                
             };
 
             return Ok(respuesta);

@@ -23,9 +23,7 @@ Todas las solicitudes y respuestas son **JSON en UTF-8** (`Content-Type: applica
 {
   "success": true,
   "error": null,
-  "version": "3.0.20261128.1015",
-  "fechaCompilacion": "2026-11-28T10:15:00",
-  "framework": ".NET 10.0.0"
+  "version": "3.0.20261128.1015"
 }
 ```
 

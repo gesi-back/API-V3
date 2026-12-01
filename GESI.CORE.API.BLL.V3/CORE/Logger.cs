@@ -58,7 +58,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
                                       string IPPublica = "",
                                       string Agent = "")
         {
-            var mes = DateTime.Now.ToString("yyyy-MM");
+            // NUEVO respecto de la V2: un archivo por día (ej. logAPI-Error2026-12-01.txt); el mensual quedaba muy pesado
+            var dia = DateTime.Now.ToString("yyyy-MM-dd");
 
             // NUEVO respecto de la V2: la referencia del request va al principio de la descripción, ej. "[4b5a8a646b8d] ..."
             if (!string.IsNullOrEmpty(Referencia))
@@ -66,9 +67,9 @@ namespace GESI.CORE.API.BLL.V3.CORE
 
             (string carpeta, string archivo)? destino = strTipo switch
             {
-                tTiposDeError.tInformativo => ("info", $"logAPI-Info{mes}.txt"),
-                tTiposDeError.tError => ("errors", $"logAPI-Error{mes}.txt"),
-                "T" => (Path.Combine("errors", "timeout"), $"logAPI-Timeout{mes}.txt"),
+                tTiposDeError.tInformativo => ("info", $"logAPI-Info{dia}.txt"),
+                tTiposDeError.tError => ("errors", $"logAPI-Error{dia}.txt"),
+                "T" => (Path.Combine("errors", "timeout"), $"logAPI-Timeout{dia}.txt"),
                 _ => null,
             };
             if (destino is null) return;   // tipo desconocido: igual que antes, no se loguea

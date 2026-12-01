@@ -365,3 +365,6 @@ FodyWeavers.xsd
 GESI.CORE.API.Tests.V3/configuracion.local.json
 GESI.CORE.API.Tests.V3/Resultados/
 GESI.CORE.API.Tests.V3/ArranqueResultados/
+
+# Zips generados por Publicar.ps1
+Releases/
