@@ -85,6 +85,9 @@ namespace GESI.CORE.API.Web.V3.Controllers
             // Las BLL envuelven todo en ApplicationException: el error real está en InnerException
             var real = ex is ApplicationException { InnerException: not null } ? ex.InnerException! : ex;
 
+            // El middleware RegistroDeSolicitudes guarda la excepción completa (con el stack trace) en el detalle del log
+            HttpContext.Items["ExcepcionAPI"] = ex;
+
             var (status, codigo, apiError) = real switch
             {
                 UnauthorizedAccessException

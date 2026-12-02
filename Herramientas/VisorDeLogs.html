@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visor de logs API GESI</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --panel: #ffffff; --text: #1d2433; --muted: #667085; --border: #e3e6eb;
+    --accent: #2f6fde; --accent-bg: #e8f0fd; --err: #b42318; --err-bg: #fdecea;
+    --warn: #93530a; --warn-bg: #fff3df; --ok: #1f7a4d; --hover: #f2f5fa;
+    --mono: Consolas, "Cascadia Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #13161b; --panel: #1b1f26; --text: #e5e7eb; --muted: #98a2b3; --border: #2b313b;
+      --accent: #6d9eff; --accent-bg: #1d2a42; --err: #ff8a80; --err-bg: #3b1c1c;
+      --warn: #f2b45c; --warn-bg: #3a2c15; --ok: #5fd39c; --hover: #222833;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--panel); border-bottom: 1px solid var(--border); padding: 12px 20px;
+           display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; position: sticky; top: 0; z-index: 5; }
+  h1 { font-size: 16px; margin: 0 8px 0 0; font-weight: 600; }
+  button, select, input { font: inherit; color: inherit; }
+  .boton { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .boton.secundario { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  select, input[type=text], input[type=number] { background: var(--panel); border: 1px solid var(--border);
+           border-radius: 6px; padding: 5px 8px; }
+  input[type=number] { width: 90px; }
+  label { color: var(--muted); font-size: 13px; display: inline-flex; gap: 6px; align-items: center; }
+  main { padding: 16px 20px 40px; }
+  .vacio { max-width: 620px; margin: 60px auto; text-align: center; color: var(--muted);
+           border: 2px dashed var(--border); border-radius: 12px; padding: 40px 24px; }
+  .vacio.arrastrando { border-color: var(--accent); background: var(--accent-bg); }
+  .vacio h2 { color: var(--text); font-size: 18px; margin-top: 0; }
+  .tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tarjeta { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .tarjeta .valor { font-size: 21px; font-weight: 600; }
+  .tarjeta .etiqueta { color: var(--muted); font-size: 12px; }
+  .tarjeta.err .valor { color: var(--err); }
+  .tarjeta.warn .valor { color: var(--warn); }
+  .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 10px; flex-wrap: wrap; }
+  .pestana { background: none; border: 0; padding: 8px 14px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; }
+  .pestana.activa { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+  .filtros input[type=text] { width: 260px; max-width: 100%; }
+  .contenedor-tabla { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: auto; max-height: calc(100vh - 290px); }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; padding: 8px 10px;
+       border-bottom: 1px solid var(--border); cursor: pointer; white-space: nowrap; user-select: none; }
+  th.ordenado::after { content: " ▼"; font-size: 10px; }
+  th.ordenado.asc::after { content: " ▲"; }
+  td { padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  tr:hover td { background: var(--hover); }
+  tr.e5 td { background: var(--err-bg); }
+  tr.e4 td { background: var(--warn-bg); }
+  .mono { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .lento { color: var(--err); font-weight: 600; }
+  .medio { color: var(--warn); font-weight: 600; }
+  .ref { color: var(--accent); cursor: pointer; text-decoration: underline dotted; }
+  .marca { color: var(--err); font-size: 11px; margin-left: 3px; }
+  .texto { max-width: 520px; overflow-wrap: anywhere; }
+  .corto { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tipo { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+  .tipo.ERROR, .tipo.TIMEOUT { background: var(--err-bg); color: var(--err); }
+  .tipo.INFO { background: var(--accent-bg); color: var(--accent); }
+  .tipo.SOLICITUD { background: var(--hover); color: var(--muted); }
+  .aviso { color: var(--muted); font-size: 12px; margin: 8px 2px; }
+  .fondo { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 10; }
+  .fondo.visible { display: block; }
+  .panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(960px, 100%); background: var(--panel);
+           border-left: 1px solid var(--border); z-index: 11; display: none; flex-direction: column; }
+  .panel.visible { display: flex; }
+  .panel header { position: static; }
+  .panel .cuerpo { padding: 14px 20px; overflow: auto; }
+  .panel h3 { font-size: 14px; margin: 16px 0 6px; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+        font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .oculto { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Visor de logs · API GESI</h1>
+  <button class="boton" id="btnCarpeta">Abrir carpeta logs</button>
+  <button class="boton secundario" id="btnArchivos">Abrir archivos</button>
+  <input type="file" id="inputCarpeta" webkitdirectory multiple class="oculto">
+  <input type="file" id="inputArchivos" multiple accept=".txt" class="oculto">
+  <label id="lblDia" class="oculto">Día <select id="selDia"></select></label>
+  <span id="estadoCarga" class="aviso"></span>
+</header>
+
+<main>
+  <div id="pantallaVacia" class="vacio">
+    <h2>Elegí la carpeta <code>logs</code> de la API</h2>
+    <p>Está en la carpeta del sitio, por ejemplo <code>C:\inetpub\API-GESI\logs</code>.
+       También podés arrastrar acá los archivos <code>logAPI-…AAAA-MM-DD.txt</code>.</p>
+    <p>Los archivos se leen en este navegador: no se envían a ningún lado.</p>
+  </div>
+
+  <div id="pantallaDatos" class="oculto">
+    <div class="tarjetas" id="tarjetas"></div>
+
+    <nav class="pestanas">
+      <button class="pestana activa" data-tab="solicitudes">Solicitudes</button>
+      <button class="pestana" data-tab="eventos">Errores e info</button>
+      <button class="pestana" data-tab="endpoints">Demoras por endpoint</button>
+    </nav>
+
+    <div class="filtros">
+      <input type="text" id="fTexto" placeholder="Buscar (referencia, usuario, ruta, texto…)">
+      <label id="lblEstado">Status
+        <select id="fEstado">
+          <option value="todos">Todos</option>
+          <option value="errores">Con error (4xx y 5xx)</option>
+          <option value="5xx">Solo 5xx</option>
+        </select>
+      </label>
+      <label id="lblTipo" class="oculto">Tipo
+        <select id="fTipo">
+          <option value="todos">Todos</option>
+          <option value="errores">Errores y timeouts</option>
+          <option value="INFO">Solo info</option>
+        </select>
+      </label>
+      <label id="lblMin">Duración mínima (ms) <input type="number" id="fMinMs" min="0" step="100" value="0"></label>
+      <label>Lento desde (ms) <input type="number" id="fUmbral" min="100" step="500" value="3000"></label>
+    </div>
+
+    <div class="contenedor-tabla" id="tabla"></div>
+    <div class="aviso" id="avisoTabla"></div>
+  </div>
+</main>
+
+<div class="fondo" id="fondo"></div>
+<aside class="panel" id="panel">
+  <header>
+    <h1 id="panelTitulo">Solicitud</h1>
+    <button class="boton secundario" id="btnCopiar">Copiar todo</button>
+    <button class="boton" id="btnCerrar">Cerrar</button>
+  </header>
+  <div class="cuerpo" id="panelCuerpo"></div>
+</aside>
+
+<script>
+"use strict";
+
+const MAXIMO_FILAS = 2000;
+const RE_ARCHIVO = /^logAPI-(Requests|Info|Error|Timeout|Detalle)(\d{4}-\d{2}-\d{2})\.txt$/i;
+
+const estado = {
+  archivosPorDia: {},     // "2026-12-01" -> [{ tipo, file }]
+  solicitudes: [],        // líneas de requests
+  eventos: [],            // líneas de info / error / timeout
+  detalles: {},           // referencia -> bloque de detalle
+  tab: "solicitudes",
+  orden: {
+    solicitudes: { clave: "fecha", asc: false },
+    eventos: { clave: "fecha", asc: false },
+    endpoints: { clave: "max", asc: false }
+  },
+  textoPanel: ""
+};
+
+const $ = id => document.getElementById(id);
+
+function esc(valor) {
+  return String(valor ?? "").replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ------------------------------------------------------------------ Carga de archivos
+
+$("btnCarpeta").onclick = () => $("inputCarpeta").click();
+$("btnArchivos").onclick = () => $("inputArchivos").click();
+$("inputCarpeta").onchange = e => registrarArchivos(e.target.files);
+$("inputArchivos").onchange = e => registrarArchivos(e.target.files);
+
+const zona = $("pantallaVacia");
+["dragenter", "dragover"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); zona.classList.add("arrastrando"); }));
+["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); zona.classList.remove("arrastrando"); }));
+document.addEventListener("drop", e => registrarArchivos(e.dataTransfer.files));
+
+function registrarArchivos(lista) {
+  estado.archivosPorDia = {};
+  for (const file of lista) {
+    const m = RE_ARCHIVO.exec(file.name);
+    if (!m) continue;
+    (estado.archivosPorDia[m[2]] ??= []).push({ tipo: m[1].toLowerCase(), file });
+  }
+
+  const dias = Object.keys(estado.archivosPorDia).sort().reverse();
+  if (dias.length === 0) {
+    $("estadoCarga").textContent = "No se encontraron archivos logAPI-…AAAA-MM-DD.txt (los mensuales viejos no se leen).";
+    return;
+  }
+
+  const sel = $("selDia");
+  sel.innerHTML = dias.map(d => `<option value="${d}">${formatearDia(d)}</option>`).join("") +
+                  (dias.length > 1 ? `<option value="todos">Todos (${dias.length} días)</option>` : "");
+  sel.onchange = () => cargar(sel.value);
+  $("lblDia").classList.remove("oculto");
+  cargar(dias[0]);
+}
+
+function formatearDia(d) {
+  const [a, m, dd] = d.split("-");
+  return `${dd}/${m}/${a}`;
+}
+
+async function cargar(dia) {
+  const archivos = dia === "todos" ? Object.values(estado.archivosPorDia).flat() : estado.archivosPorDia[dia];
+  $("estadoCarga").textContent = "Leyendo " + archivos.length + " archivo(s)…";
+
+  estado.solicitudes = [];
+  estado.eventos = [];
+  estado.detalles = {};
+
+  const textos = await Promise.all(archivos.map(a => a.file.text().then(t => ({ tipo: a.tipo, texto: t }))));
+
+  for (const { tipo, texto } of textos) {
+    if (tipo === "detalle") { leerDetalles(texto); continue; }
+    for (const linea of texto.split(/\r?\n/)) {
+      if (!linea.trim()) continue;
+      const fila = parsearLinea(linea);
+      if (!fila) continue;
+      (tipo === "requests" ? estado.solicitudes : estado.eventos).push(fila);
+    }
+  }
+
+  $("estadoCarga").textContent = `${estado.solicitudes.length} solicitudes · ${estado.eventos.length} eventos · ` +
+                                 `${Object.keys(estado.detalles).length} detalles de error`;
+  $("pantallaVacia").classList.add("oculto");
+  $("pantallaDatos").classList.remove("oculto");
+  dibujar();
+}
+
+// Columnas: fecha | tipo | referencia | usuario | empresa/sucursal | endpoint | código | duración | descripción | parámetros | IP | agente
+function parsearLinea(linea) {
+  const c = linea.split(" | ");
+  if (c.length < 12) return null;   // formato viejo u otra cosa
+  return {
+    fecha: c[0], tipo: c[1], ref: c[2], usuario: c[3], empSuc: c[4], endpoint: c[5],
+    codigo: c[6], ms: leerMs(c[7]), descripcion: c[8], parametros: c[9], ip: c[10],
+    agente: c.slice(11).join(" | ")
+  };
+}
+
+function leerMs(texto) {
+  const m = /^(\d+) ms$/.exec(texto.trim());
+  return m ? Number(m[1]) : null;
+}
+
+function leerDetalles(texto) {
+  for (const bloque of texto.split(/\r?\n(?====== )/)) {
+    const b = bloque.trim();
+    if (!b.startsWith("===== ")) continue;
+    const ref = b.slice(6).split(" | ")[0].trim();
+    estado.detalles[ref] = (estado.detalles[ref] ? estado.detalles[ref] + "\n\n" : "") + b;
+  }
+}
+
+// ------------------------------------------------------------------ Filtros y pestañas
+
+document.querySelectorAll(".pestana").forEach(p => p.onclick = () => {
+  document.querySelectorAll(".pestana").forEach(x => x.classList.toggle("activa", x === p));
+  estado.tab = p.dataset.tab;
+  dibujar();
+});
+["fTexto", "fEstado", "fTipo", "fMinMs", "fUmbral"].forEach(id => $(id).addEventListener("input", () => dibujar()));
+
+function umbral() { return Number($("fUmbral").value) || 3000; }
+
+function claseDuracion(ms) {
+  if (ms == null) return "";
+  if (ms >= umbral()) return "lento";
+  if (ms >= umbral() / 3) return "medio";
+  return "";
+}
+
+function textoBuscado() { return $("fTexto").value.trim().toLowerCase(); }
+
+function coincideTexto(fila, buscado) {
+  if (!buscado) return true;
+  return Object.values(fila).some(v => String(v ?? "").toLowerCase().includes(buscado));
+}
+
+function solicitudesFiltradas() {
+  const buscado = textoBuscado();
+  const filtro = $("fEstado").value;
+  const minimo = Number($("fMinMs").value) || 0;
+  return estado.solicitudes.filter(s => {
+    const st = Number(s.codigo);
+    if (filtro === "errores" && st < 400) return false;
+    if (filtro === "5xx" && st < 500) return false;
+    if (minimo > 0 && (s.ms ?? 0) < minimo) return false;
+    return coincideTexto(s, buscado);
+  });
+}
+
+function eventosFiltrados() {
+  const buscado = textoBuscado();
+  const filtro = $("fTipo").value;
+  const minimo = Number($("fMinMs").value) || 0;
+  return estado.eventos.filter(e => {
+    if (filtro === "errores" && e.tipo === "INFO") return false;
+    if (filtro === "INFO" && e.tipo !== "INFO") return false;
+    if (minimo > 0 && (e.ms ?? 0) < minimo) return false;
+    return coincideTexto(e, buscado);
+  });
+}
+
+// ------------------------------------------------------------------ Dibujo
+
+function dibujar() {
+  dibujarTarjetas();
+  const tab = estado.tab;
+  $("lblEstado").classList.toggle("oculto", tab !== "solicitudes");
+  $("lblTipo").classList.toggle("oculto", tab !== "eventos");
+  $("lblMin").classList.toggle("oculto", tab === "endpoints");
+
+  if (tab === "solicitudes") dibujarSolicitudes();
+  else if (tab === "eventos") dibujarEventos();
+  else dibujarEndpoints();
+}
+
+function percentil(valores, p) {
+  if (valores.length === 0) return null;
+  const ordenados = [...valores].sort((a, b) => a - b);
+  return ordenados[Math.max(0, Math.ceil(p * ordenados.length) - 1)];
+}
+
+function fmtMs(ms) {
+  if (ms == null) return "";
+  return ms >= 10000 ? (ms / 1000).toFixed(1).replace(".", ",") + " s" : ms.toLocaleString("es-AR") + " ms";
+}
+
+function dibujarTarjetas() {
+  const s = estado.solicitudes;
+  const tiempos = s.map(x => x.ms).filter(x => x != null);
+  const e5 = s.filter(x => Number(x.codigo) >= 500).length;
+  const e4 = s.filter(x => { const n = Number(x.codigo); return n >= 400 && n < 500; }).length;
+  const lentas = tiempos.filter(x => x >= umbral()).length;
+  const errores = estado.eventos.filter(x => x.tipo !== "INFO").length;
+
+  const tarjetas = [
+    { valor: s.length.toLocaleString("es-AR"), etiqueta: "Solicitudes" },
+    { valor: e5, etiqueta: "Errores 5xx", clase: e5 ? "err" : "" },
+    { valor: e4, etiqueta: "Rechazos 4xx", clase: e4 ? "warn" : "" },
+    { valor: errores, etiqueta: "Líneas de error", clase: errores ? "err" : "" },
+    { valor: lentas, etiqueta: "Lentas (≥ " + fmtMs(umbral()) + ")", clase: lentas ? "warn" : "" },
+    { valor: fmtMs(percentil(tiempos, 0.5)) || "—", etiqueta: "Mediana" },
+    { valor: fmtMs(percentil(tiempos, 0.95)) || "—", etiqueta: "Percentil 95" },
+    { valor: fmtMs(tiempos.length ? Math.max(...tiempos) : null) || "—", etiqueta: "Más lenta" }
+  ];
+  $("tarjetas").innerHTML = tarjetas.map(t =>
+    `<div class="tarjeta ${t.clase || ""}"><div class="valor">${esc(t.valor)}</div><div class="etiqueta">${esc(t.etiqueta)}</div></div>`).join("");
+}
+
+// Tabla genérica con orden por columna
+function dibujarTabla(columnas, filas, claseFila) {
+  const orden = estado.orden[estado.tab];
+  const col = columnas.find(c => c.clave === orden.clave) || columnas[0];
+  const valorOrden = col.orden || (f => f[col.clave]);
+  filas = [...filas].sort((a, b) => {
+    const va = valorOrden(a), vb = valorOrden(b);
+    const cmp = (typeof va === "number" && typeof vb === "number") ? va - vb : String(va ?? "").localeCompare(String(vb ?? ""));
+    return orden.asc ? cmp : -cmp;
+  });
+
+  const total = filas.length;
+  filas = filas.slice(0, MAXIMO_FILAS);
+
+  const cabecera = columnas.map(c =>
+    `<th data-clave="${c.clave}" class="${c.clave === orden.clave ? "ordenado" + (orden.asc ? " asc" : "") : ""} ${c.num ? "num" : ""}">${esc(c.titulo)}</th>`).join("");
+  const cuerpo = filas.map(f =>
+    `<tr class="${claseFila ? claseFila(f) : ""}">` + columnas.map(c =>
+      `<td class="${c.clase || ""}">${c.html ? c.html(f) : esc(f[c.clave])}</td>`).join("") + "</tr>").join("");
+
+  $("tabla").innerHTML = `<table><thead><tr>${cabecera}</tr></thead><tbody>${cuerpo}</tbody></table>`;
+  $("avisoTabla").textContent = total === 0 ? "No hay filas con estos filtros."
+    : total > MAXIMO_FILAS ? `Se muestran ${MAXIMO_FILAS.toLocaleString("es-AR")} de ${total.toLocaleString("es-AR")} filas: usá los filtros para acotar.`
+    : `${total.toLocaleString("es-AR")} filas.`;
+
+  $("tabla").querySelectorAll("th").forEach(th => th.onclick = () => {
+    const clave = th.dataset.clave;
+    orden.asc = orden.clave === clave ? !orden.asc : false;
+    orden.clave = clave;
+    dibujar();
+  });
+  $("tabla").querySelectorAll(".ref").forEach(r => r.onclick = () => abrirPanel(r.dataset.ref));
+}
+
+function htmlRef(f) {
+  if (!f.ref) return "";
+  const marca = estado.detalles[f.ref] ? `<span class="marca" title="Tiene detalle del error">●</span>` : "";
+  return `<span class="ref mono" data-ref="${esc(f.ref)}">${esc(f.ref)}</span>${marca}`;
+}
+
+function htmlHora(f) {
+  const unDia = $("selDia").value !== "todos";
+  return `<span class="mono">${esc(unDia ? f.fecha.slice(11) : f.fecha)}</span>`;
+}
+
+function htmlDuracion(f) {
+  return `<span class="${claseDuracion(f.ms)}">${esc(fmtMs(f.ms))}</span>`;
+}
+
+function dibujarSolicitudes() {
+  dibujarTabla([
+    { titulo: "Hora", clave: "fecha", html: htmlHora },
+    { titulo: "Referencia", clave: "ref", html: htmlRef },
+    { titulo: "Endpoint", clave: "endpoint", clase: "mono" },
+    { titulo: "Status", clave: "codigo", num: true, clase: "num", orden: f => Number(f.codigo) },
+    { titulo: "Duración", clave: "ms", num: true, clase: "num", html: htmlDuracion, orden: f => f.ms ?? -1 },
+    { titulo: "Usuario", clave: "usuario" },
+    { titulo: "Emp/Suc", clave: "empSuc", clase: "mono" },
+    { titulo: "Parámetros", clave: "parametros", clase: "mono corto" },
+    { titulo: "IP", clave: "ip", clase: "mono" },
+    { titulo: "Agente", clave: "agente", clase: "corto" }
+  ], solicitudesFiltradas(), f => {
+    const n = Number(f.codigo);
+    return n >= 500 ? "e5" : n >= 400 ? "e4" : "";
+  });
+}
+
+function dibujarEventos() {
+  dibujarTabla([
+    { titulo: "Hora", clave: "fecha", html: htmlHora },
+    { titulo: "Tipo", clave: "tipo", html: f => `<span class="tipo ${esc(f.tipo)}">${esc(f.tipo)}</span>` },
+    { titulo: "Referencia", clave: "ref", html: htmlRef },
+    { titulo: "Usuario", clave: "usuario" },
+    { titulo: "Emp/Suc", clave: "empSuc", clase: "mono" },
+    { titulo: "Endpoint", clave: "endpoint", clase: "mono" },
+    { titulo: "Código", clave: "codigo", clase: "num" },
+    { titulo: "Duración", clave: "ms", clase: "num", html: htmlDuracion, orden: f => f.ms ?? -1 },
+    { titulo: "Descripción", clave: "descripcion", clase: "texto" },
+    { titulo: "Parámetros", clave: "parametros", clase: "mono corto" }
+  ], eventosFiltrados(), f => f.tipo === "INFO" ? "" : "e5");
+}
+
+function dibujarEndpoints() {
+  const buscado = textoBuscado();
+  const grupos = {};
+  for (const s of estado.solicitudes) {
+    if (buscado && !s.endpoint.toLowerCase().includes(buscado)) continue;
+    const g = (grupos[s.endpoint] ??= { endpoint: s.endpoint, tiempos: [], e5: 0, e4: 0 });
+    if (s.ms != null) g.tiempos.push(s.ms);
+    const n = Number(s.codigo);
+    if (n >= 500) g.e5++; else if (n >= 400) g.e4++;
+  }
+
+  const filas = Object.values(grupos).map(g => ({
+    endpoint: g.endpoint,
+    cantidad: g.tiempos.length,
+    e5: g.e5,
+    e4: g.e4,
+    promedio: g.tiempos.length ? Math.round(g.tiempos.reduce((a, b) => a + b, 0) / g.tiempos.length) : null,
+    p95: percentil(g.tiempos, 0.95),
+    max: g.tiempos.length ? Math.max(...g.tiempos) : null,
+    lentas: g.tiempos.filter(t => t >= umbral()).length
+  }));
+
+  const dur = clave => f => `<span class="${claseDuracion(f[clave])}">${esc(fmtMs(f[clave]))}</span>`;
+  dibujarTabla([
+    { titulo: "Endpoint", clave: "endpoint", clase: "mono" },
+    { titulo: "Solicitudes", clave: "cantidad", num: true, clase: "num" },
+    { titulo: "Errores 5xx", clave: "e5", num: true, clase: "num" },
+    { titulo: "Rechazos 4xx", clave: "e4", num: true, clase: "num" },
+    { titulo: "Lentas", clave: "lentas", num: true, clase: "num" },
+    { titulo: "Promedio", clave: "promedio", num: true, clase: "num", html: dur("promedio"), orden: f => f.promedio ?? -1 },
+    { titulo: "Percentil 95", clave: "p95", num: true, clase: "num", html: dur("p95"), orden: f => f.p95 ?? -1 },
+    { titulo: "Máximo", clave: "max", num: true, clase: "num", html: dur("max"), orden: f => f.max ?? -1 }
+  ], filas, f => f.e5 ? "e5" : "");
+}
+
+// ------------------------------------------------------------------ Panel de una solicitud
+
+function abrirPanel(ref) {
+  const lineas = [...estado.solicitudes, ...estado.eventos]
+    .filter(x => x.ref === ref)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const detalle = estado.detalles[ref] || "";
+
+  const textoLineas = lineas.map(l =>
+    [l.fecha, l.tipo, l.endpoint, l.codigo, fmtMs(l.ms), l.descripcion, l.parametros].filter(Boolean).join(" | ")).join("\n");
+
+  $("panelTitulo").textContent = "Solicitud " + ref;
+  $("panelCuerpo").innerHTML =
+    `<h3>Líneas del log (${lineas.length})</h3>` +
+    (lineas.length ? `<pre>${esc(textoLineas)}</pre>` : `<p class="aviso">No hay líneas con esta referencia en los archivos cargados.</p>`) +
+    `<h3>Detalle del error</h3>` +
+    (detalle ? `<pre>${esc(detalle)}</pre>` : `<p class="aviso">Sin detalle: la solicitud no tuvo errores, o el archivo logAPI-Detalle de ese día no está cargado.</p>`);
+
+  estado.textoPanel = "Referencia: " + ref + "\n\n" + textoLineas + (detalle ? "\n\n" + detalle : "");
+  $("fondo").classList.add("visible");
+  $("panel").classList.add("visible");
+}
+
+function cerrarPanel() {
+  $("fondo").classList.remove("visible");
+  $("panel").classList.remove("visible");
+}
+
+$("btnCerrar").onclick = cerrarPanel;
+$("fondo").onclick = cerrarPanel;
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarPanel(); });
+$("btnCopiar").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(estado.textoPanel);
+    $("btnCopiar").textContent = "Copiado";
+  } catch {
+    $("btnCopiar").textContent = "No se pudo copiar";
+  }
+  setTimeout(() => $("btnCopiar").textContent = "Copiar todo", 1500);
+};
+</script>
+</body>
+</html>

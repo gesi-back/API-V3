@@ -224,18 +224,9 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // NUEVO respecto de la V2: cada request recibe un identificador corto que vuelve en el encabezado X-Request-ID
-// y queda en el log de errores. Si un cliente reporta un error, con ese código se encuentra la línea exacta del log.
-app.Use(async (context, next) =>
-{
-    string requestID = Guid.NewGuid().ToString("N").Substring(0, 12);
-    context.TraceIdentifier = requestID;
-    context.Response.Headers["X-Request-ID"] = requestID;
-    context.Items["CorrelationId"] = requestID;   // lo toma la sesión del ERP (IApiSessionManager.CorrelationId)
-
-    // El logger es uno por request: todas las líneas que escriba (controllers, Mgr, middlewares) llevan la referencia
-    context.RequestServices.GetRequiredService<IApiLogger>().Referencia = requestID;
-    await next();
-});
+// y va en cada línea del log. Además se registra cada solicitud con su duración, y el detalle de las que fallan.
+// Va primero para que la duración incluya todo el pipeline.
+app.UseMiddleware<RegistroDeSolicitudesMiddleware>();
 
 app.UseCors(x => x
             .AllowAnyOrigin()

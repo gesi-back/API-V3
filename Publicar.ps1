@@ -88,6 +88,10 @@ try {
         if (Test-Path $ruta) { Remove-Item $ruta -Force }
     }
 
+    # Visor de logs: queda en la carpeta logs del sitio, junto a los archivos que lee
+    New-Item -ItemType Directory -Force (Join-Path $carpetaApp "logs") | Out-Null
+    Copy-Item (Join-Path $raiz "Herramientas\VisorDeLogs.html") (Join-Path $carpetaApp "logs")
+
     # configuracion-inicial\web.config: el que genera el publish (no tiene datos del cliente)
     Copy-Item (Join-Path $salidaPublish "web.config") $carpetaConfig
 
@@ -168,6 +172,9 @@ El script:
 - En una instalación nueva genera una SigningKey propia para el appsettings.json y deja la API
   detenida hasta completar la conexión del App.config.
 - Si la copia falla, restaura el backup.
+
+VER LOS LOGS
+Abrir <Destino>\logs\VisorDeLogs.html en el navegador y elegir la carpeta logs (no necesita internet).
 
 VOLVER A LA VERSIÓN ANTERIOR
 Ejecutar el Instalar.ps1 del zip de la versión anterior, o descomprimir el backup sobre la carpeta del sitio

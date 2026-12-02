@@ -6,14 +6,30 @@ using System.Text;
 
 namespace GESI.CORE.API.BLL.V3.CORE
 {
-     
+    /// <summary>
+    /// Log de la API. NUEVO respecto de la V2: formato de columnas fijas, un archivo por día y borrado a los 30 días.
+    ///
+    /// Archivos (en la carpeta logs de la API):
+    ///   requests\logAPI-Requests{día}.txt          una línea por solicitud: método, ruta, status y duración total
+    ///   info\logAPI-Info{día}.txt                   líneas informativas de los Mgr
+    ///   errors\logAPI-Error{día}.txt                errores
+    ///   errors\timeout\logAPI-Timeout{día}.txt      timeouts
+    ///   errors\detalle\logAPI-Detalle{día}.txt      detalle de cada solicitud con error: excepción completa y body
+    ///
+    /// Columnas de requests / info / errors / timeout (separadas por " | "):
+    ///   fecha y hora | tipo | referencia | usuario | empresa/sucursal | endpoint | código | duración | descripción | parámetros | IP | agente
+    /// Para verlos con filtros: Herramientas\VisorDeLogs.html
+    /// </summary>
     public interface IApiLogger
     {
         /// <summary>
-        /// NUEVO respecto de la V2: referencia del request (encabezado X-Request-ID). La asigna Program.cs al
-        /// empezar cada request y se agrega al principio de la descripción de cada línea del log.
+        /// NUEVO respecto de la V2: referencia del request (encabezado X-Request-ID). La asigna el middleware
+        /// RegistroDeSolicitudes al empezar cada request y va en cada línea del log.
         /// </summary>
         string Referencia { get; set; }
+
+        /// <summary>True si durante este request se logueó algún error (lo usa el middleware para guardar el detalle).</summary>
+        bool HuboError { get; }
 
         void LoguearSucesosAPI(string? strDescripcionError,
                                string? strTipo,
@@ -30,6 +46,13 @@ namespace GESI.CORE.API.BLL.V3.CORE
                                string IPRemoteDesktop = "",
                                string IPPublica = "",
                                string Agent = "");
+
+        /// <summary>NUEVO respecto de la V2: una línea por solicitud con su duración total.</summary>
+        void LoguearSolicitud(string metodo, string ruta, string parametros, int status, long milisegundos,
+                              string usuario, int empresaID, int sucursalID, string autenticacion, string ip, string agente);
+
+        /// <summary>NUEVO respecto de la V2: bloque con la excepción completa y el body de una solicitud con error.</summary>
+        void LoguearDetalleError(string encabezado, string detalle);
     }
 
     internal sealed class ApiLogger : IApiLogger
@@ -41,6 +64,12 @@ namespace GESI.CORE.API.BLL.V3.CORE
         private static readonly string CarpetaLogs = Path.Combine(AppContext.BaseDirectory, "logs");
 
         public string Referencia { get; set; } = "";
+        public bool HuboError { get; private set; }
+
+        // NUEVO respecto de la V2: se borran los logs de más de 30 días. La limpieza corre una vez por día,
+        // con la primera línea que se loguea ese día (también al arrancar la API).
+        private const int DiasDeLogs = 30;
+        private static string ultimaLimpieza = "";
 
         public void LoguearSucesosAPI(string? strDescripcionError,
                                       string? strTipo,
@@ -58,41 +87,76 @@ namespace GESI.CORE.API.BLL.V3.CORE
                                       string IPPublica = "",
                                       string Agent = "")
         {
-            // NUEVO respecto de la V2: un archivo por día (ej. logAPI-Error2026-12-01.txt); el mensual quedaba muy pesado
-            var dia = DateTime.Now.ToString("yyyy-MM-dd");
-
-            // NUEVO respecto de la V2: la referencia del request va al principio de la descripción, ej. "[4b5a8a646b8d] ..."
-            if (!string.IsNullOrEmpty(Referencia))
-                strDescripcionError = "[" + Referencia + "] " + strDescripcionError;
-
-            (string carpeta, string archivo)? destino = strTipo switch
+            (string carpeta, string prefijo, string tipo)? destino = strTipo switch
             {
-                tTiposDeError.tInformativo => ("info", $"logAPI-Info{dia}.txt"),
-                tTiposDeError.tError => ("errors", $"logAPI-Error{dia}.txt"),
-                "T" => (Path.Combine("errors", "timeout"), $"logAPI-Timeout{dia}.txt"),
+                tTiposDeError.tInformativo => ("info", "logAPI-Info", "INFO"),
+                tTiposDeError.tError => ("errors", "logAPI-Error", "ERROR"),
+                "T" => (Path.Combine("errors", "timeout"), "logAPI-Timeout", "TIMEOUT"),
                 _ => null,
             };
             if (destino is null) return;   // tipo desconocido: igual que antes, no se loguea
 
-            var partes = new List<string?>
-        {
-            DateTime.Now.ToString(), strTipo, usuario, Endpoint, codigoErrorInterno.ToString(), strDescripcionError,
-            $"EmpresaID:{empresaID}", $"SucursalID:{sucursalID}",
-        };
-            if (strTipo == tTiposDeError.tInformativo)   // el log informativo tenía dos campos extra
-            {
-                partes.Add($"Cantidad de Elementos: {cantidadDeElementos}");
-                partes.Add($"Pagina: {numeroPagina}");
-            }
-            partes.AddRange(
-            [
-                $"Tiempo:{TiempoEjecucion}", $"Parametros:{parametros}", $"TamanoPagina:{tamanoPagina}",
-            $"IPRemote:{IPRemoteDesktop}", $"IPPublica:{IPPublica}", $"Agent:{Agent}",
-        ]);
-            var linea = string.Join("|", partes);
+            if (strTipo != tTiposDeError.tInformativo)
+                HuboError = true;
 
-            var carpeta = Path.Combine(CarpetaLogs, destino.Value.carpeta);
-            var ruta = Path.Combine(carpeta, destino.Value.archivo);
+            // Los Mgr loguean sus errores con el código por defecto (200): se deja vacío para no confundir
+            string codigo = strTipo != tTiposDeError.tInformativo && codigoErrorInterno == 200 ? "" : codigoErrorInterno.ToString();
+
+            // La paginación va junto con los parámetros, solo si hay datos
+            string paginacion = "";
+            if (numeroPagina > 0 || tamanoPagina > 0 || cantidadDeElementos > 0)
+                paginacion = $"[pág {numeroPagina} x {tamanoPagina}, {cantidadDeElementos} elementos]";
+
+            string ip = !string.IsNullOrEmpty(IPPublica) ? IPPublica : IPRemoteDesktop;
+
+            EscribirLinea(destino.Value.carpeta, destino.Value.prefijo,
+                destino.Value.tipo, usuario, EmpresaSucursal(empresaID, sucursalID), Endpoint, codigo,
+                Duracion(TiempoEjecucion), strDescripcionError, Unir(parametros, paginacion), ip, Agent);
+        }
+
+        public void LoguearSolicitud(string metodo, string ruta, string parametros, int status, long milisegundos,
+                                     string usuario, int empresaID, int sucursalID, string autenticacion, string ip, string agente)
+        {
+            EscribirLinea("requests", "logAPI-Requests",
+                "SOLICITUD", usuario, EmpresaSucursal(empresaID, sucursalID), metodo + " " + ruta, status.ToString(),
+                milisegundos + " ms", autenticacion, parametros, ip, agente);
+        }
+
+        public void LoguearDetalleError(string encabezado, string detalle)
+        {
+            string bloque = "===== " + Referencia + " | " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " | " + encabezado +
+                            Environment.NewLine + detalle.TrimEnd() + Environment.NewLine + Environment.NewLine;
+            Escribir(Path.Combine("errors", "detalle"), "logAPI-Detalle", bloque);
+        }
+
+        /// <summary>Arma la línea con las columnas fijas y la escribe.</summary>
+        private void EscribirLinea(string carpeta, string prefijo, string tipo, string? usuario, string empresaSucursal,
+                                   string? endpoint, string codigo, string duracion, string? descripcion,
+                                   string? parametros, string? ip, string? agente)
+        {
+            string[] columnas =
+            [
+                DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"), tipo, Referencia, usuario?.Trim() ?? "", empresaSucursal,
+                endpoint ?? "", codigo, duracion, descripcion ?? "", parametros ?? "", ip ?? "", agente ?? ""
+            ];
+
+            Escribir(carpeta, prefijo, string.Join(" | ", columnas.Select(Limpiar)) + Environment.NewLine);
+        }
+
+        /// <summary>Escribe en el archivo del día, con reintentos si otra instancia lo tiene tomado.</summary>
+        private static void Escribir(string carpetaRelativa, string prefijo, string texto)
+        {
+            // NUEVO respecto de la V2: un archivo por día (ej. logAPI-Error2026-12-01.txt); el mensual quedaba muy pesado
+            var dia = DateTime.Now.ToString("yyyy-MM-dd");
+
+            if (ultimaLimpieza != dia)
+            {
+                ultimaLimpieza = dia;
+                _ = Task.Run(BorrarLogsViejos);   // en segundo plano: no demora el request
+            }
+
+            var carpeta = Path.Combine(CarpetaLogs, carpetaRelativa);
+            var ruta = Path.Combine(carpeta, $"{prefijo}{dia}.txt");
 
             for (int intento = 1; intento <= MaxIntentos; intento++)
             {
@@ -101,7 +165,7 @@ namespace GESI.CORE.API.BLL.V3.CORE
                     lock (Lock)   // un solo hilo escribe a la vez
                     {
                         Directory.CreateDirectory(carpeta);       // no hace nada si ya existe
-                        File.AppendAllText(ruta, linea + Environment.NewLine);
+                        File.AppendAllText(ruta, texto);
                     }
                     return;
                 }
@@ -113,6 +177,54 @@ namespace GESI.CORE.API.BLL.V3.CORE
                 {
                     return;   // el log nunca tiene que romper el request
                 }
+            }
+        }
+
+        /// <summary>Una columna no puede tener saltos de línea ni el separador.</summary>
+        private static string Limpiar(string valor) =>
+            valor.Replace("\r", " ").Replace("\n", " ").Replace("|", "¦").Trim();
+
+        private static string EmpresaSucursal(int empresaID, int sucursalID) =>
+            empresaID > 0 ? empresaID + "/" + sucursalID : "";
+
+        private static string Unir(string? a, string b) =>
+            string.IsNullOrEmpty(a) ? b : (b == "" ? a : a + " " + b);
+
+        /// <summary>Los Mgr mandan el tiempo como "hh:mm:ss.cc": se pasa a milisegundos, igual que en requests.</summary>
+        private static string Duracion(string tiempo)
+        {
+            if (string.IsNullOrWhiteSpace(tiempo)) return "";
+            return TimeSpan.TryParse(tiempo, out var ts) ? (long)ts.TotalMilliseconds + " ms" : tiempo;
+        }
+
+        /// <summary>
+        /// Borra los archivos logAPI-*.txt (de todas las carpetas) que no se modificaron en los últimos 30 días.
+        /// Incluye los mensuales que quedaron de antes del cambio a un archivo por día.
+        /// </summary>
+        private static void BorrarLogsViejos()
+        {
+            try
+            {
+                if (!Directory.Exists(CarpetaLogs)) return;
+
+                DateTime limite = DateTime.Now.AddDays(-DiasDeLogs);
+
+                foreach (string archivo in Directory.GetFiles(CarpetaLogs, "logAPI-*.txt", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTime(archivo) < limite)
+                            File.Delete(archivo);
+                    }
+                    catch
+                    {
+                        // archivo en uso o sin permisos: se intenta de nuevo al día siguiente
+                    }
+                }
+            }
+            catch
+            {
+                // la limpieza nunca tiene que afectar a la API
             }
         }
     }
