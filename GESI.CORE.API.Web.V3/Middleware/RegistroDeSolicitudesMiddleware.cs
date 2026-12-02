@@ -84,8 +84,13 @@ namespace GESI.CORE.API.Web.V3.Middleware
                 string agente = req.Headers.UserAgent.ToString();
                 string ruta = req.Path.Value ?? "";
 
+                // Descripción: método de autenticación y el error que recibió el cliente (lo anota ErrorDevueltoFilter
+                // o ERPSessionMiddleware), aunque el status sea 200. Ej: "[Bearer] Error 4025 DATA_NOT_FOUND: ..."
+                string errorDevuelto = context.Items[ErrorDevueltoFilter.Clave] as string ?? "";
+                string descripcion = (autenticacion != "" ? "[" + autenticacion + "] " : "") + errorDevuelto;
+
                 apiLogger.LoguearSolicitud(req.Method, ruta, req.QueryString.Value ?? "", status, milisegundos,
-                                           usuario, empresaID, sucursalID, autenticacion, ip, agente);
+                                           usuario, empresaID, sucursalID, descripcion, ip, agente);
 
                 // ApiControllerBase deja la excepción que atrapó; si no, puede venir una no controlada
                 Exception? excepcion = excepcionNoControlada ?? context.Items["ExcepcionAPI"] as Exception;

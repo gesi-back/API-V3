@@ -41,6 +41,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers(options =>
 {
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+
+    // NUEVO respecto de la V2: anota el error que recibe el cliente para la línea del pedido en el log
+    options.Filters.Add<ErrorDevueltoFilter>();
 })
 .ConfigureApiBehaviorOptions(options =>
 {

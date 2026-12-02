@@ -116,7 +116,8 @@
       <label id="lblEstado">Status
         <select id="fEstado">
           <option value="todos">Todos</option>
-          <option value="errores">Con error (4xx y 5xx)</option>
+          <option value="errores">Con error (4xx, 5xx y 200 con error)</option>
+          <option value="200err">Solo 200 con error</option>
           <option value="5xx">Solo 5xx</option>
         </select>
       </label>
@@ -289,13 +290,20 @@ function coincideTexto(fila, buscado) {
   return Object.values(fila).some(v => String(v ?? "").toLowerCase().includes(buscado));
 }
 
+// La API anota en la descripción de la solicitud el error que recibió el cliente, aunque el status sea 200:
+// "Error 4025 DATA_NOT_FOUND: ..." o "10 ítems, 3 con error (...)"
+function tieneErrorDevuelto(s) {
+  return /\bError \d+|\d+ con error/.test(s.descripcion || "");
+}
+
 function solicitudesFiltradas() {
   const buscado = textoBuscado();
   const filtro = $("fEstado").value;
   const minimo = Number($("fMinMs").value) || 0;
   return estado.solicitudes.filter(s => {
     const st = Number(s.codigo);
-    if (filtro === "errores" && st < 400) return false;
+    if (filtro === "errores" && st < 400 && !tieneErrorDevuelto(s)) return false;
+    if (filtro === "200err" && (st >= 400 || !tieneErrorDevuelto(s))) return false;
     if (filtro === "5xx" && st < 500) return false;
     if (minimo > 0 && (s.ms ?? 0) < minimo) return false;
     return coincideTexto(s, buscado);
@@ -346,11 +354,13 @@ function dibujarTarjetas() {
   const e4 = s.filter(x => { const n = Number(x.codigo); return n >= 400 && n < 500; }).length;
   const lentas = tiempos.filter(x => x >= umbral()).length;
   const errores = estado.eventos.filter(x => x.tipo !== "INFO").length;
+  const e200 = s.filter(x => Number(x.codigo) < 400 && tieneErrorDevuelto(x)).length;
 
   const tarjetas = [
     { valor: s.length.toLocaleString("es-AR"), etiqueta: "Solicitudes" },
     { valor: e5, etiqueta: "Errores 5xx", clase: e5 ? "err" : "" },
     { valor: e4, etiqueta: "Rechazos 4xx", clase: e4 ? "warn" : "" },
+    { valor: e200, etiqueta: "200 con error", clase: e200 ? "warn" : "" },
     { valor: errores, etiqueta: "Líneas de error", clase: errores ? "err" : "" },
     { valor: lentas, etiqueta: "Lentas (≥ " + fmtMs(umbral()) + ")", clase: lentas ? "warn" : "" },
     { valor: fmtMs(percentil(tiempos, 0.5)) || "—", etiqueta: "Mediana" },
@@ -417,6 +427,7 @@ function dibujarSolicitudes() {
     { titulo: "Endpoint", clave: "endpoint", clase: "mono" },
     { titulo: "Status", clave: "codigo", num: true, clase: "num", orden: f => Number(f.codigo) },
     { titulo: "Duración", clave: "ms", num: true, clase: "num", html: htmlDuracion, orden: f => f.ms ?? -1 },
+    { titulo: "Respuesta", clave: "descripcion", clase: "texto" },
     { titulo: "Usuario", clave: "usuario" },
     { titulo: "Emp/Suc", clave: "empSuc", clase: "mono" },
     { titulo: "Parámetros", clave: "parametros", clase: "mono corto" },
@@ -424,7 +435,7 @@ function dibujarSolicitudes() {
     { titulo: "Agente", clave: "agente", clase: "corto" }
   ], solicitudesFiltradas(), f => {
     const n = Number(f.codigo);
-    return n >= 500 ? "e5" : n >= 400 ? "e4" : "";
+    return n >= 500 ? "e5" : (n >= 400 || tieneErrorDevuelto(f)) ? "e4" : "";
   });
 }
 
@@ -448,10 +459,10 @@ function dibujarEndpoints() {
   const grupos = {};
   for (const s of estado.solicitudes) {
     if (buscado && !s.endpoint.toLowerCase().includes(buscado)) continue;
-    const g = (grupos[s.endpoint] ??= { endpoint: s.endpoint, tiempos: [], e5: 0, e4: 0 });
+    const g = (grupos[s.endpoint] ??= { endpoint: s.endpoint, tiempos: [], e5: 0, e4: 0, e200: 0 });
     if (s.ms != null) g.tiempos.push(s.ms);
     const n = Number(s.codigo);
-    if (n >= 500) g.e5++; else if (n >= 400) g.e4++;
+    if (n >= 500) g.e5++; else if (n >= 400) g.e4++; else if (tieneErrorDevuelto(s)) g.e200++;
   }
 
   const filas = Object.values(grupos).map(g => ({
@@ -459,6 +470,7 @@ function dibujarEndpoints() {
     cantidad: g.tiempos.length,
     e5: g.e5,
     e4: g.e4,
+    e200: g.e200,
     promedio: g.tiempos.length ? Math.round(g.tiempos.reduce((a, b) => a + b, 0) / g.tiempos.length) : null,
     p95: percentil(g.tiempos, 0.95),
     max: g.tiempos.length ? Math.max(...g.tiempos) : null,
@@ -471,6 +483,7 @@ function dibujarEndpoints() {
     { titulo: "Solicitudes", clave: "cantidad", num: true, clase: "num" },
     { titulo: "Errores 5xx", clave: "e5", num: true, clase: "num" },
     { titulo: "Rechazos 4xx", clave: "e4", num: true, clase: "num" },
+    { titulo: "200 con error", clave: "e200", num: true, clase: "num" },
     { titulo: "Lentas", clave: "lentas", num: true, clase: "num" },
     { titulo: "Promedio", clave: "promedio", num: true, clase: "num", html: dur("promedio"), orden: f => f.promedio ?? -1 },
     { titulo: "Percentil 95", clave: "p95", num: true, clase: "num", html: dur("p95"), orden: f => f.p95 ?? -1 },

@@ -152,6 +152,10 @@ namespace GESI.CORE.API.Web.V3.Middleware
             {
                 error = new cError(codigo, mensaje, ApiErrors.errInvalidToken)   // ajustar el ApiErrors según el caso
             };
+
+            // NUEVO respecto de la V2: el error queda en la línea del pedido del log (no pasa por ErrorDevueltoFilter)
+            context.Items[ErrorDevueltoFilter.Clave] = "Error " + ErrorDevueltoFilter.Describir(respuesta.error);
+
             return context.Response.WriteAsJsonAsync(respuesta);
         }
     }
