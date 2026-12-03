@@ -27,7 +27,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                                                int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize);
 
-        List<cResponseSaveMovimientosProveedores> Create(List<cMovimientoProveedor>? lstMovimientosProveedores);
+        List<cResponseSaveMovimientosProveedores> Create(List<cMovimientoProveedor> lstMovimientosProveedores);
     }
 
     /// <summary>
