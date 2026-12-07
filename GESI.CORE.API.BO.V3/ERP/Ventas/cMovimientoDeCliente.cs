@@ -81,7 +81,7 @@ namespace GESI.CORE.API.BO.V3.ERP.Ventas
             Redondeo = padre.Redondeo;
             SaldoPendiente = padre.SaldoPendiente;
             Pendiente = padre.Pendiente;
-            
+            UsuarioID = padre.UsuarioID;
             RelacionesDeItems = new List<cRelacionItemVenta>();
 
             if(padre.RelacionesDeItems?.Count > 0)
