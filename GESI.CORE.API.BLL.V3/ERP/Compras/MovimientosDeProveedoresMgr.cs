@@ -83,6 +83,15 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                     throw new cDatosNoEncontradosException("No se encontraron comprobantes");
 
                 int intCantidadElementos = lstMovimientosProveedores.Count;
+                
+                if(claseDeComprobanteID == 204)
+                {
+                    foreach(cMovimientoProveedor oMovimiento in lstMovimientosProveedores)
+                    {
+                        if (!oMovimiento.Pendiente ?? false)
+                            oMovimiento.SaldoPendiente = 0;
+                    }
+                }
 
                 List<cMovimientoProveedor> lstMovimientosAux = lstMovimientosProveedores.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
 
