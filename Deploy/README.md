@@ -123,7 +123,7 @@ Cualquiera de estas dos opciones:
 
 ## Logs
 
-Están en la carpeta `logs` del sitio, con un archivo por día. Se borran solos a los 30 días.
+Están en la carpeta `logs` del sitio, con un archivo por semana (lleva la fecha del lunes, ej. `logAPI-ErrorSemana2026-12-07.txt`). Se borran solos a los 30 días de su última línea.
 
 | Carpeta | Contenido |
 |---|---|

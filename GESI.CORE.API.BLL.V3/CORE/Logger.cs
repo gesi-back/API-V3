@@ -7,14 +7,14 @@ using System.Text;
 namespace GESI.CORE.API.BLL.V3.CORE
 {
     /// <summary>
-    /// Log de la API. NUEVO respecto de la V2: formato de columnas fijas, un archivo por día y borrado a los 30 días.
+    /// Log de la API. NUEVO respecto de la V2: formato de columnas fijas, un archivo por semana y borrado a los 30 días.
     ///
-    /// Archivos (en la carpeta logs de la API):
-    ///   requests\logAPI-Requests{día}.txt          una línea por solicitud: método, ruta, status y duración total
-    ///   info\logAPI-Info{día}.txt                   líneas informativas de los Mgr
-    ///   errors\logAPI-Error{día}.txt                errores
-    ///   errors\timeout\logAPI-Timeout{día}.txt      timeouts
-    ///   errors\detalle\logAPI-Detalle{día}.txt      detalle de cada solicitud con error: excepción completa y body
+    /// Archivos (en la carpeta logs de la API; {lunes} es la fecha del lunes de la semana, AAAA-MM-DD):
+    ///   requests\logAPI-RequestsSemana{lunes}.txt          una línea por solicitud: método, ruta, status y duración total
+    ///   info\logAPI-InfoSemana{lunes}.txt                   líneas informativas de los Mgr
+    ///   errors\logAPI-ErrorSemana{lunes}.txt                errores
+    ///   errors\timeout\logAPI-TimeoutSemana{lunes}.txt      timeouts
+    ///   errors\detalle\logAPI-DetalleSemana{lunes}.txt      detalle de cada solicitud con error: excepción completa y body
     ///
     /// Columnas de requests / info / errors / timeout (separadas por " | "):
     ///   fecha y hora | tipo | referencia | usuario | empresa/sucursal | endpoint | código | duración | descripción | parámetros | IP | agente
@@ -143,11 +143,11 @@ namespace GESI.CORE.API.BLL.V3.CORE
             Escribir(carpeta, prefijo, string.Join(" | ", columnas.Select(Limpiar)) + Environment.NewLine);
         }
 
-        /// <summary>Escribe en el archivo del día, con reintentos si otra instancia lo tiene tomado.</summary>
+        /// <summary>Escribe en el archivo de la semana, con reintentos si otra instancia lo tiene tomado.</summary>
         private static void Escribir(string carpetaRelativa, string prefijo, string texto)
         {
-            // NUEVO respecto de la V2: un archivo por día (ej. logAPI-Error2026-12-01.txt); el mensual quedaba muy pesado
-            var dia = DateTime.Now.ToString("yyyy-MM-dd");
+            var hoy = DateTime.Today;
+            var dia = hoy.ToString("yyyy-MM-dd");
 
             if (ultimaLimpieza != dia)
             {
@@ -155,8 +155,12 @@ namespace GESI.CORE.API.BLL.V3.CORE
                 _ = Task.Run(BorrarLogsViejos);   // en segundo plano: no demora el request
             }
 
+            // NUEVO respecto de la V2: un archivo por semana, con la fecha del lunes (ej. logAPI-ErrorSemana2026-12-07.txt).
+            // El mensual quedaba muy pesado y el diario obligaba a abrir muchos archivos para buscar un error.
+            var lunes = hoy.AddDays(-(((int)hoy.DayOfWeek + 6) % 7)).ToString("yyyy-MM-dd");
+
             var carpeta = Path.Combine(CarpetaLogs, carpetaRelativa);
-            var ruta = Path.Combine(carpeta, $"{prefijo}{dia}.txt");
+            var ruta = Path.Combine(carpeta, $"{prefijo}Semana{lunes}.txt");
 
             for (int intento = 1; intento <= MaxIntentos; intento++)
             {
@@ -199,7 +203,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
 
         /// <summary>
         /// Borra los archivos logAPI-*.txt (de todas las carpetas) que no se modificaron en los últimos 30 días.
-        /// Incluye los mensuales que quedaron de antes del cambio a un archivo por día.
+        /// Incluye los mensuales y diarios que quedaron de antes del cambio a un archivo por semana.
+        /// Un archivo semanal se borra 30 días después de su última línea (el domingo de esa semana).
         /// </summary>
         private static void BorrarLogsViejos()
         {

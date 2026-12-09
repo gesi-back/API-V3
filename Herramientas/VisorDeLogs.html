@@ -90,7 +90,7 @@
   <button class="boton secundario" id="btnArchivos">Abrir archivos</button>
   <input type="file" id="inputCarpeta" webkitdirectory multiple class="oculto">
   <input type="file" id="inputArchivos" multiple accept=".txt" class="oculto">
-  <label id="lblDia" class="oculto">Día <select id="selDia"></select></label>
+  <label id="lblDia" class="oculto">Período <select id="selDia"></select></label>
   <span id="estadoCarga" class="aviso"></span>
 </header>
 
@@ -98,7 +98,7 @@
   <div id="pantallaVacia" class="vacio">
     <h2>Elegí la carpeta <code>logs</code> de la API</h2>
     <p>Está en la carpeta del sitio, por ejemplo <code>C:\inetpub\API-GESI\logs</code>.
-       También podés arrastrar acá los archivos <code>logAPI-…AAAA-MM-DD.txt</code>.</p>
+       También podés arrastrar acá los archivos <code>logAPI-…Semana AAAA-MM-DD.txt</code> (o los diarios <code>logAPI-…AAAA-MM-DD.txt</code>).</p>
     <p>Los archivos se leen en este navegador: no se envían a ningún lado.</p>
   </div>
 
@@ -151,10 +151,11 @@
 "use strict";
 
 const MAXIMO_FILAS = 2000;
-const RE_ARCHIVO = /^logAPI-(Requests|Info|Error|Timeout|Detalle)(\d{4}-\d{2}-\d{2})\.txt$/i;
+// Semanales (logAPI-ErrorSemana2026-12-07.txt, fecha del lunes) y los diarios de antes (logAPI-Error2026-12-01.txt)
+const RE_ARCHIVO = /^logAPI-(Requests|Info|Error|Timeout|Detalle)(Semana)?(\d{4}-\d{2}-\d{2})\.txt$/i;
 
 const estado = {
-  archivosPorDia: {},     // "2026-12-01" -> [{ tipo, file }]
+  archivosPorDia: {},     // "2026-12-07 S" (semana del lunes 07/12) o "2026-12-01" (día) -> [{ tipo, file }]
   solicitudes: [],        // líneas de requests
   eventos: [],            // líneas de info / error / timeout
   detalles: {},           // referencia -> bloque de detalle
@@ -191,26 +192,28 @@ function registrarArchivos(lista) {
   for (const file of lista) {
     const m = RE_ARCHIVO.exec(file.name);
     if (!m) continue;
-    (estado.archivosPorDia[m[2]] ??= []).push({ tipo: m[1].toLowerCase(), file });
+    const clave = m[3] + (m[2] ? " S" : "");
+    (estado.archivosPorDia[clave] ??= []).push({ tipo: m[1].toLowerCase(), file });
   }
 
   const dias = Object.keys(estado.archivosPorDia).sort().reverse();
   if (dias.length === 0) {
-    $("estadoCarga").textContent = "No se encontraron archivos logAPI-…AAAA-MM-DD.txt (los mensuales viejos no se leen).";
+    $("estadoCarga").textContent = "No se encontraron archivos logAPI-…Semana AAAA-MM-DD.txt ni diarios (los mensuales viejos no se leen).";
     return;
   }
 
   const sel = $("selDia");
   sel.innerHTML = dias.map(d => `<option value="${d}">${formatearDia(d)}</option>`).join("") +
-                  (dias.length > 1 ? `<option value="todos">Todos (${dias.length} días)</option>` : "");
+                  (dias.length > 1 ? `<option value="todos">Todos (${dias.length} períodos)</option>` : "");
   sel.onchange = () => cargar(sel.value);
   $("lblDia").classList.remove("oculto");
   cargar(dias[0]);
 }
 
-function formatearDia(d) {
-  const [a, m, dd] = d.split("-");
-  return `${dd}/${m}/${a}`;
+function formatearDia(clave) {
+  const [fecha, semana] = clave.split(" ");
+  const [a, m, dd] = fecha.split("-");
+  return (semana ? "Semana del " : "") + `${dd}/${m}/${a}`;
 }
 
 async function cargar(dia) {
@@ -507,7 +510,7 @@ function abrirPanel(ref) {
     `<h3>Líneas del log (${lineas.length})</h3>` +
     (lineas.length ? `<pre>${esc(textoLineas)}</pre>` : `<p class="aviso">No hay líneas con esta referencia en los archivos cargados.</p>`) +
     `<h3>Detalle del error</h3>` +
-    (detalle ? `<pre>${esc(detalle)}</pre>` : `<p class="aviso">Sin detalle: la solicitud no tuvo errores, o el archivo logAPI-Detalle de ese día no está cargado.</p>`);
+    (detalle ? `<pre>${esc(detalle)}</pre>` : `<p class="aviso">Sin detalle: la solicitud no tuvo errores, o el archivo logAPI-Detalle de ese período no está cargado.</p>`);
 
   estado.textoPanel = "Referencia: " + ref + "\n\n" + textoLineas + (detalle ? "\n\n" + detalle : "");
   $("fondo").classList.add("visible");
