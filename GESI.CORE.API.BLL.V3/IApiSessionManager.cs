@@ -12,6 +12,15 @@ namespace GESI.CORE.API.BLL.V3
         public int TamanoPaginaMaximo { get; set; } = 1000;
         public int? EmpresaPorDefecto { get; set; }
         public int? SucursalPorDefecto { get; set; }
+
+        /// <summary>NUEVO respecto de la V2: minutos de vigencia de los links de descarga de PDF (Getpdf).</summary>
+        public int VencimientoLinksPDFMinutos { get; set; } = 60;
+
+        /// <summary>
+        /// NUEVO respecto de la V2: dirección pública de la API (ej. https://api.cliente.com/API), para los links de PDF.
+        /// Solo hace falta si la API está detrás de un proxy y la dirección con la que llega el pedido no es la pública.
+        /// </summary>
+        public string? UrlPublica { get; set; }
     }
 
     public interface IApiSessionManager
@@ -42,6 +51,9 @@ namespace GESI.CORE.API.BLL.V3
 
         /// <summary>NUEVO respecto de la V2: razón social de la empresa de la sesión (la usa la notificación remota de errores).</summary>
         string RazonSocial { get; set; }
+
+        /// <summary>NUEVO respecto de la V2: dirección con la que llegó el pedido (ej. https://servidor/API); la usan los links de PDF.</summary>
+        string UrlAPI { get; set; }
 
         void Iniciar(int empresaID, int sucursalID, string usuario, string metodoAutenticacion,
                      string? correlationId, string? remoteIP, string? forwarded, string? userAgent,string? categoriasIDs, string? costosxproveedor, string? estadoProductos, string? releePreciosAlImportarComprobantes,string? almacenes,
@@ -78,6 +90,8 @@ namespace GESI.CORE.API.BLL.V3
         public bool UsuarioExterno { get; private set;  } = false;
 
         public string RazonSocial { get; set; } = "";
+
+        public string UrlAPI { get; set; } = "";
 
 
 

@@ -170,6 +170,11 @@ builder.Services.AddScoped<GESI.CORE.API.Web.V3.Services.JwtEventos>();
 var auth = builder.Configuration.GetSection(AuthenticationSettings.Seccion).Get<AuthenticationSettings>()
            ?? throw new InvalidOperationException("Falta la sección AuthenticationSettings.");
 
+// NUEVO respecto de la V2: links firmados y con vencimiento para los PDF de comprobantes (Getpdf → api/Pdf/Descargar).
+// La clave se deriva de la SigningKey; el vencimiento y la URL pública salen de la sección "Api" del appsettings.json.
+ApiSettings apiSettings = builder.Configuration.GetSection(ApiSettings.Seccion).Get<ApiSettings>() ?? new ApiSettings();
+LinksPDF.Configurar(auth.SigningKey, apiSettings.VencimientoLinksPDFMinutos, apiSettings.UrlPublica);
+
 builder.Services
     .AddAuthentication(o =>
     {

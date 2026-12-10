@@ -47,6 +47,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
         List<cComprobanteCobro>? LeerComprobantesDeCobro(string json);
 
         Task<List<cPDFComprobante>> DevolverJSONPDF(List<dClavesComprobante>? lstClaves, string subTipo);
+
+        Task<byte[]?> DescargarPDF(int empresaID, string archivo);
     }
 
     /// <summary>
@@ -937,24 +939,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                 // (la V2 buscaba con la EmpresaID del body y el PDF en la carpeta FTP de la empresa de la sesión)
                 lstClaves.ForEach(x => x.EmpresaID = Sesion.EmpresaID);
 
-                string? strServidor = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Server");
-                string? strUsuario = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Usuario");
-                string? strPassword = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Password");
-                
-                strPassword = GESI.CORE.V3.SEC.Seguridad.DesencriptarTexto(strPassword);
-
-                string? strDominioDePdfs = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Dominio");
-
-                if (string.IsNullOrEmpty(strServidor) ||
-                    string.IsNullOrEmpty(strUsuario) ||
-                    string.IsNullOrEmpty(strPassword) ||
-                    string.IsNullOrEmpty(strDominioDePdfs))
-                    throw new ApplicationException("No se encontraron las configuraciones internas al FTP (Credenciales de acceso)");
-
-                cEmpresa oEmpresa = empresasBLL.GetItem(Sesion.EmpresaID);
-
-                if (string.IsNullOrEmpty(oEmpresa.PDFComprobantesCarpetaDestinoFTP))
-                    throw new ApplicationException("No se encontraron las configuraciones internas al FTP (Carpeta FTP)");
+                var (strServidor, strUsuario, strPassword, directorio) = LeerConfiguracionFTP(Sesion.EmpresaID);
 
                 List<GESI.ERP.Ventas.V3.BO.cComprobanteVenta>? lstComprobantesDeVenta = comprobanteDeVentaBLL.GetItemsByIDs(ConvertirAClavesComprobante(lstClaves));
 
@@ -995,9 +980,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                         prefijo = subTipo + "-" + oClave.Serie + "-" + oClave.PuntoDeVentaID.ToString("D4") + "-" + oClave.Numero.ToString("D8") + "-" + oClave.EntidadID.ToString("D6");
 
 
-                    string directorio = "/" + oEmpresa.PDFComprobantesCarpetaDestinoFTP;
-
-                    cPDFComprobante? oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP, listadoCompleto);
+                    cPDFComprobante? oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, listadoCompleto);
 
                     if (oPDFDevuelto != null)
                     {
@@ -1010,7 +993,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                     else
                         prefijo = subTipo + "-CR-" + oClave.Serie + "-" + oClave.PuntoDeVentaID.ToString("D4") + "-" + oClave.Numero.ToString("D8") + "-" + oClave.EntidadID.ToString("D6");
 
-                    oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP, listadoCompleto);
+                    oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, listadoCompleto);
 
                     if (oPDFDevuelto != null)
                     {
@@ -1051,15 +1034,11 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
         /// <param name="directorio"></param>
         /// <param name="cliente"></param>
         /// <param name="prefijo"></param>
-        /// <param name="strDominioDePdfs"></param>
-        /// <param name="CarpetaDestinoPDF"></param>
         /// <param name="listadoCompleto">Nombres de todos los archivos de la carpeta; vacío hasta que haga falta pedirlo</param>
         /// <returns></returns>
         private async Task<cPDFComprobante?> DevolverPDFComprobante(string directorio,
                                                                     AsyncFtpClient cliente,
                                                                     string prefijo,
-                                                                    string strDominioDePdfs,
-                                                                    string CarpetaDestinoPDF,
                                                                     List<string> listadoCompleto)
         {
             // Los PDF se llaman subtipo-serie-puntodeventa-numero-cliente-razonsocial.pdf
@@ -1095,8 +1074,55 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
 
             cPDFComprobante oPDFADevolver = new cPDFComprobante();
             oPDFADevolver.success = true;
-            oPDFADevolver.url = strDominioDePdfs + "/" + CarpetaDestinoPDF + "/" + nombre;
+            // NUEVO respecto de la V2: link firmado a la API, que vence (ver LinksPDF), en lugar de la URL pública
+            // del servidor web de PDFs (Dominio + carpeta + archivo), que no vencía y se podía adivinar.
+            oPDFADevolver.url = LinksPDF.ArmarUrl(Sesion.UrlAPI, Sesion.EmpresaID, nombre);
             return oPDFADevolver;
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: baja del FTP el PDF de un link firmado (lo usa PdfController.Descargar).
+        /// Corre sin sesión del ERP: la empresa viene en el link y ya está validada por la firma.
+        /// Devuelve null si el archivo no está en el FTP.
+        /// </summary>
+        public async Task<byte[]?> DescargarPDF(int empresaID, string archivo)
+        {
+            var (strServidor, strUsuario, strPassword, directorio) = LeerConfiguracionFTP(empresaID);
+
+            using var cliente = new AsyncFtpClient(strServidor, strUsuario, strPassword);
+            await cliente.Connect();
+
+            string ruta = directorio + "/" + archivo;
+
+            if (!await cliente.FileExists(ruta))
+                return null;
+
+            return await cliente.DownloadBytes(ruta, CancellationToken.None);
+        }
+
+        /// <summary>
+        /// Servidor, usuario y contraseña del FTP de PDFs (configuración base) y la carpeta de la empresa.
+        /// NUEVO respecto de la V2: ya no se exige el "Dominio" (la URL pública), porque los links apuntan a la API.
+        /// </summary>
+        private (string servidor, string usuario, string password, string directorio) LeerConfiguracionFTP(int empresaID)
+        {
+            string? strServidor = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Server");
+            string? strUsuario = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Usuario");
+            string? strPassword = configuracionesBLL.GetValorConfiguracionBase("Configuracion", "FTPPDFs", "Password");
+
+            strPassword = GESI.CORE.V3.SEC.Seguridad.DesencriptarTexto(strPassword);
+
+            if (string.IsNullOrEmpty(strServidor) ||
+                string.IsNullOrEmpty(strUsuario) ||
+                string.IsNullOrEmpty(strPassword))
+                throw new ApplicationException("No se encontraron las configuraciones internas al FTP (Credenciales de acceso)");
+
+            cEmpresa oEmpresa = empresasBLL.GetItem(empresaID);
+
+            if (string.IsNullOrEmpty(oEmpresa?.PDFComprobantesCarpetaDestinoFTP))
+                throw new ApplicationException("No se encontraron las configuraciones internas al FTP (Carpeta FTP)");
+
+            return (strServidor, strUsuario, strPassword, "/" + oEmpresa.PDFComprobantesCarpetaDestinoFTP);
         }
 
         /// <summary>

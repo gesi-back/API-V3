@@ -250,6 +250,7 @@ Hay que esperar los segundos que indica `Retry-After` antes de reintentar.
 | 4151 | INVALID_JSON | Body o parámetros inválidos |
 | 4017 | UNAUTHORIZED | Permiso denegado |
 | 4025 | DATA_NOT_FOUND | No se encontraron datos |
+| 4019 | LINK_EXPIRED | Venció el link de descarga de un PDF (sección 9.1) |
 | 7000 | PAGE_OUT_OF_RANGE | La página pedida no existe |
 | 429 | RATE_LIMIT_EXCEEDED | Se superó el límite de solicitudes |
 | 5001 | INTERNAL_SERVER_ERROR | Error interno al generar el token |
@@ -284,6 +285,18 @@ Desde un navegador, el encabezado se puede leer con `response.headers.get("X-Req
 - **Fechas:** formato ISO 8601, `AAAA-MM-DD` o `AAAA-MM-DDTHH:mm:ss`.
 - **Listas de códigos:** separados por coma, por ejemplo `codigos=1,2,3`.
 - **Nombres de los campos:** se respetan mayúsculas y minúsculas tal como aparecen en esta documentación.
+
+#### 9.1 PDF de comprobantes (`Getpdf`)
+
+Los `Getpdf` (Facturas, Notas de Crédito, Pedidos, Presupuestos y Remitos) devuelven en `url` un **link de descarga que vence a los 60 minutos**:
+
+```
+https://<servidor>/<api>/api/Pdf/Descargar?e=1&a=F-B-0003-00063259-036864-....pdf&v=1765400000&f=9c1e...
+```
+
+- El link se abre directamente (navegador, visor de PDF o descarga desde su sistema): **no lleva token, API Key ni encabezados**.
+- Está firmado: no se puede armar ni modificar a mano. **No lo guarde para usarlo más tarde**; pida el PDF a `Getpdf` cada vez que lo necesite. Cada pedido genera un link nuevo.
+- Respuestas del link: `200` con el PDF; `410` con el error `LINK_EXPIRED` (código `4019`) si venció; `403` si el link fue modificado; `404` si el PDF ya no está en el servidor.
 
 ---
 

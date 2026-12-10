@@ -21,6 +21,14 @@ namespace GESI.CORE.API.Web.V3.Middleware
         public async Task InvokeAsync(HttpContext context, IApiSessionManager sesion,
                                       IAccesoApiServicio acceso, IApiLogger apiLogger)
         {
+            // NUEVO respecto de la V2: la descarga de PDF con link firmado se abre desde un navegador, que no manda
+            // GrupoESI ni token. La seguridad la da la firma del link (la valida PdfController).
+            if (context.Request.Path.StartsWithSegments(LinksPDF.RutaDescarga, StringComparison.OrdinalIgnoreCase))
+            {
+                await next(context);
+                return;
+            }
+
             if(!context.Request.Headers.ContainsKey("GrupoESI"))
             {
                 await ResponderError(context, HttpStatusCode.BadRequest, 0,
@@ -139,8 +147,8 @@ namespace GESI.CORE.API.Web.V3.Middleware
                 usuarioExterno: oAPIHabilitacion.UsuarioExterno);
 
             sesion.RazonSocial = razonSocial;
+            sesion.UrlAPI = req.Scheme + "://" + req.Host + req.PathBase;   // NUEVO respecto de la V2: para los links de PDF
 
-            
 
             await next(context);
         }

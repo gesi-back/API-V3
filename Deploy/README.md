@@ -109,6 +109,22 @@ El script copia los archivos, pero **no crea el sitio en IIS**. La primera vez:
 
 ---
 
+## PDF de comprobantes (Getpdf)
+
+Desde la versión con links firmados, `Getpdf` ya **no devuelve la URL pública** del servidor web de PDFs (`FTPPDFs → Dominio`).
+Devuelve un link a la propia API (`api/Pdf/Descargar`), firmado y con vencimiento, y la API baja el PDF del FTP.
+
+- **Vencimiento:** `appsettings.json` → `Api:VencimientoLinksPDFMinutos` (60 por defecto).
+- **API detrás de un proxy:** si la dirección con la que llega el pedido a IIS no es la pública, indicarla en
+  `appsettings.json` → `Api:UrlPublica` (ej. `https://api.cliente.com/API`). Si no, se usa la del pedido.
+- **Clave de la firma:** sale de la `SigningKey`. Si se cambia, dejan de valer todos los links emitidos (y los tokens).
+- **Cerrar el acceso público a los PDF:** una vez instalada esta versión, quitar el acceso anónimo a la carpeta de PDFs
+  en el servidor web del `Dominio` (o al menos deshabilitar el listado de la carpeta). Antes, verificar que ningún otro
+  sistema (ERP, mails automáticos) use esas URL públicas.
+- Si `appsettings.json` no tiene esas claves (instalaciones anteriores), se usan los valores por defecto: no hace falta tocarlo.
+
+---
+
 ## Volver a la versión anterior
 
 Cualquiera de estas dos opciones:

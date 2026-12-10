@@ -273,7 +273,8 @@ namespace GESI.CORE.API.BLL.V3
         cEncabezadoNoEncontrado = 4020,
         cSessionMgrError = 6500,
         cPaginacionExcedida = 7000,
-        cDatosNoEncontrados = 4025
+        cDatosNoEncontrados = 4025,
+        cLinkVencido = 4019            // NUEVO respecto de la V2: link de descarga de PDF vencido
 
     }
 
@@ -291,6 +292,7 @@ namespace GESI.CORE.API.BLL.V3
         public const string errJsonInvalido = "INVALID_JSON";
         public const string errDatosNoEncontrados = "DATA_NOT_FOUND";
         public const string errParametroInvalido = "INVALID_PARAMETER";
+        public const string errLinkVencido = "LINK_EXPIRED";   // NUEVO respecto de la V2
 
     }
 
