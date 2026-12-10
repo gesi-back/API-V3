@@ -151,8 +151,13 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                 // Igual que la V2: todas las claves se buscan en la empresa de la sesión
                 lstClaves.ForEach(x => x.EmpresaID = Sesion.EmpresaID);
 
+                // NUEVO respecto de la V2: en las órdenes de compra el saldo pendiente se calcula con lo que falta facturar
+                // de cada ítem (la base trae el total hasta que la orden se cierra). Para eso hacen falta los ítems,
+                // aunque no se haya pedido el detalle.
+                bool calcularSaldoOrdenDeCompra = claseDeComprobanteID == (int)ClaseDeComprobante.Compras_NotaDePedido;
+
                 List<cMovimientoProveedor>? lstMovimientosAux = movimientosProveedoresBLL.GetItem(lstClaves,
-                                                                                                  incluirDetalle ? 1 : 0,
+                                                                                                  incluirDetalle || calcularSaldoOrdenDeCompra ? 1 : 0,
                                                                                                   incluirRelacionesItemsCompras ? 1 : 0,
                                                                                                   incluirPagosProveedores ? 1 : 0,
                                                                                                   incluirMediosDePago ? 1 : 0,
@@ -162,6 +167,17 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
 
                 if (lstMovimientosAux == null || lstMovimientosAux.Count == 0)
                     throw new cDatosNoEncontradosException("No se encontraron comprobantes");
+
+                if (calcularSaldoOrdenDeCompra)
+                {
+                    foreach (cMovimientoProveedor oMovimiento in lstMovimientosAux)
+                    {
+                        CalcularSaldoPendienteOrdenDeCompra(oMovimiento);
+
+                        if (!incluirDetalle)
+                            oMovimiento.DetalleDeCompras = null;   // se leyó solo para el cálculo: la respuesta queda como se pidió
+                    }
+                }
 
                 int intCantidadElementos = lstMovimientosAux.Count;
 
@@ -182,6 +198,43 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                 oRespuesta.error = new cError((int)cCodigosError.cDatosNoEncontrados, oDatosNoEncontrados.Message, ApiErrors.errDatosNoEncontrados);
                 return oRespuesta;
             }
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: saldo pendiente de una orden de compra según lo que falta facturar de cada ítem.
+        /// Cada ítem se factura por la primera unidad (TipoDeFacturacion = "U": SaldoFactura_U1 sobre Unidad1)
+        /// o por la segunda (TipoDeFacturacion = "S": SaldoFactura_U2 sobre Unidad2).
+        /// El importe de cada ítem (ImporteTotal) se toma en la proporción que falta facturar, y el resultado se lleva
+        /// al Total del comprobante, así quedan incluidos en la misma proporción el descuento y los impuestos del encabezado.
+        /// Una orden sin facturar da el Total; una cerrada (Pendiente = false) queda en 0, como ya devolvía el Core.
+        /// Si no hay ítems con importe, se deja el saldo que trae la base.
+        /// </summary>
+        private static void CalcularSaldoPendienteOrdenDeCompra(cMovimientoProveedor oMovimiento)
+        {
+            if (oMovimiento.Pendiente != true || oMovimiento.DetalleDeCompras == null || oMovimiento.DetalleDeCompras.Count == 0)
+                return;
+
+            decimal decImporteItems = 0;
+            decimal decImportePendienteItems = 0;
+
+            foreach (cDetalleDeCompras oItem in oMovimiento.DetalleDeCompras)
+            {
+                bool blnPorSegundaUnidad = string.Equals(oItem.TipoDeFacturacion?.Trim(), "S", StringComparison.OrdinalIgnoreCase);
+
+                decimal decCantidad = blnPorSegundaUnidad ? oItem.Unidad2 : oItem.Unidad1;
+                decimal decSaldoFactura = blnPorSegundaUnidad ? oItem.SaldoFactura_U2 : oItem.SaldoFactura_U1;
+
+                // Proporción que falta facturar del ítem, entre 0 y 1
+                decimal decProporcion = decCantidad != 0 ? Math.Clamp(decSaldoFactura / decCantidad, 0m, 1m) : 0m;
+
+                decImporteItems += oItem.ImporteTotal;
+                decImportePendienteItems += oItem.ImporteTotal * decProporcion;
+            }
+
+            if (decImporteItems == 0)
+                return;
+
+            oMovimiento.SaldoPendiente = Math.Round((oMovimiento.Total ?? 0) * decImportePendienteItems / decImporteItems, 2);
         }
 
         /// <summary>
