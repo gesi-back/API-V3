@@ -18,6 +18,7 @@ using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Session;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using System.Reflection;
 using System.Text;
 
 // NUEVO respecto de la V2: el Core (ConfigurationManager) lee la conexión y los appSettings del App.config
@@ -94,9 +95,15 @@ builder.Services.AddSwaggerGen(options =>
     // Se muestra arriba de todo en /swagger; se edita en Documentacion\GuiaDelProgramador.md
     string rutaGuia = Path.Combine(AppContext.BaseDirectory, "Documentacion", "GuiaDelProgramador.md");
 
+    // NUEVO respecto de la V2: Swagger muestra la versión instalada, la misma que devuelve api/Version
+    string versionAPI = typeof(Program).Assembly
+                            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+    versionAPI = versionAPI.Split('+')[0];   // sin el "+hashDelCommit"
+
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "API GESI",
+        Version = versionAPI,
         Description = File.Exists(rutaGuia) ? File.ReadAllText(rutaGuia) : null,
         Contact = new OpenApiContact
         {
