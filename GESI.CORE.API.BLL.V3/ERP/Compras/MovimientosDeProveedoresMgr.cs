@@ -98,6 +98,11 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                 if (lstMovimientosAux.Count == 0)
                     throw new cIntervalException(new cPaginacion(intCantidadElementos, (int)Math.Ceiling((double)intCantidadElementos / pageSize), pageNumber, pageSize, pageNumber));
 
+                // NUEVO respecto de la V2: igual que en GetItem, el saldo pendiente de las órdenes de compra de esta página
+                // se calcula con lo que falta facturar de cada ítem
+                if (claseDeComprobanteID == (int)ClaseDeComprobante.Compras_NotaDePedido)
+                    CalcularSaldosPendientesOrdenesDeCompra(lstMovimientosAux, strEndpoint);
+
                 oRespuesta.success = true;
                 oRespuesta.paginacion = new cPaginacion(intCantidadElementos, (int)Math.Ceiling((double)intCantidadElementos / pageSize), pageNumber, pageSize, pageNumber);
                 oRespuesta.movimientosDeProveedores = lstMovimientosAux;
@@ -197,6 +202,59 @@ namespace GESI.CORE.API.BLL.V3.ERP.Compras
                 oRespuesta.success = true;
                 oRespuesta.error = new cError((int)cCodigosError.cDatosNoEncontrados, oDatosNoEncontrados.Message, ApiErrors.errDatosNoEncontrados);
                 return oRespuesta;
+            }
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: saldo pendiente de las órdenes de compra de una página de GetList.
+        /// GetList no trae los ítems: se leen en una sola consulta (GetItem con detalle) solo para las órdenes pendientes
+        /// de la página, se calcula el saldo y los ítems no se devuelven (la respuesta de GetList queda igual).
+        /// Si la lectura de los ítems falla, queda el saldo de la base y el error en el log: el listado no se corta.
+        /// </summary>
+        private void CalcularSaldosPendientesOrdenesDeCompra(List<cMovimientoProveedor> lstMovimientos, string strEndpoint)
+        {
+            List<cMovimientoProveedor> lstPendientes = lstMovimientos.Where(x => x.Pendiente == true).ToList();
+            if (lstPendientes.Count == 0)
+                return;
+
+            try
+            {
+                List<dClavesComprobante> lstClaves = lstPendientes.Select(x => new dClavesComprobante
+                {
+                    EmpresaID = Sesion.EmpresaID,
+                    ComprobanteID = x.ComprobanteID,
+                    Serie = x.Serie ?? "",
+                    PuntoDeVentaID = x.PuntoDeVentaID,
+                    Numero = x.Numero,
+                    TipoEntidad = "P",
+                    EntidadID = x.ProveedorID
+                }).ToList();
+
+                List<cMovimientoProveedor>? lstConDetalle = movimientosProveedoresBLL.GetItem(lstClaves, 1, 0, 0, 0, 0,
+                                                                                               (int)ClaseDeComprobante.Compras_NotaDePedido, 0);
+                if (lstConDetalle == null)
+                    return;
+
+                foreach (cMovimientoProveedor oMovimiento in lstPendientes)
+                {
+                    cMovimientoProveedor? oConDetalle = lstConDetalle.FirstOrDefault(x => x.ProveedorID == oMovimiento.ProveedorID &&
+                                                                                          x.ComprobanteID == oMovimiento.ComprobanteID &&
+                                                                                          (x.Serie ?? "") == (oMovimiento.Serie ?? "") &&
+                                                                                          x.PuntoDeVentaID == oMovimiento.PuntoDeVentaID &&
+                                                                                          x.Numero == oMovimiento.Numero);
+                    if (oConDetalle == null)
+                        continue;
+
+                    List<cDetalleDeCompras>? lstDetalleOriginal = oMovimiento.DetalleDeCompras;
+                    oMovimiento.DetalleDeCompras = oConDetalle.DetalleDeCompras;
+                    CalcularSaldoPendienteOrdenDeCompra(oMovimiento);
+                    oMovimiento.DetalleDeCompras = lstDetalleOriginal;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.LoguearSucesosAPI("No se pudo calcular el saldo pendiente de las órdenes de compra (queda el de la base): " + ex.Message,
+                                         tTiposDeError.tError, Sesion.Usuario, strEndpoint, Sesion.EmpresaID, Sesion.SucursalID);
             }
         }
 
