@@ -90,7 +90,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
 
             var (status, codigo, apiError) = real switch
             {
-                UnauthorizedAccessException
+                _ when EsFaltaDePermisos(ex)
                     => (HttpStatusCode.Forbidden, (int)cCodigosError.cPermisoDenegadoCostos, ApiErrors.errNoAutorizado),
                 cCodigoNoDetalladoException
                     => (HttpStatusCode.BadRequest, (int)cCodigosError.cCodigoDetalladoEnLaSolicitud, ApiErrors.errParametroInvalido),
@@ -108,6 +108,10 @@ namespace GESI.CORE.API.Web.V3.Controllers
             var esDesarrollo = HttpContext.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment();
             string requestID = HttpContext.TraceIdentifier;   // lo asigna el middleware de Program.cs (encabezado X-Request-ID)
             var mensaje = real.Message;
+
+            // En el 403 por permisos del Core, el cliente recibe el detalle sin el código interno ("10xxx|No tiene permisos...")
+            if (status == HttpStatusCode.Forbidden && real is GESI.CORE.V3.BLL.ErrorDeUsoException errorDeUso)
+                mensaje = errorDeUso.Detalle;
 
             // NUEVO respecto de la V2: en los 500 el cliente recibe la referencia del request para ubicarlo en el log.
             // Fuera de Development no se muestra el error interno (puede traer nombres de bases, tablas o SQL);
@@ -156,6 +160,25 @@ namespace GESI.CORE.API.Web.V3.Controllers
         }
 
         /// <summary>
+        /// NUEVO respecto de la V2: el Core avisa la falta de permisos (ej. ver el historial de costos) con
+        /// AccesoDenegadoException, que es un ApplicationException, o con un ApplicationException cuyo mensaje dice
+        /// "permiso". Antes salía como 500 y mandaba la notificación remota; ahora es 403, igual que UnauthorizedAccessException.
+        /// Se revisa toda la cadena de InnerException porque el Core puede envolverla más de una vez.
+        /// </summary>
+        private static bool EsFaltaDePermisos(Exception ex)
+        {
+            for (Exception? e = ex; e != null; e = e.InnerException)
+            {
+                if (e is UnauthorizedAccessException or GESI.CORE.V3.BLL.AccesoDenegadoException)
+                    return true;
+
+                if (e is ApplicationException && e.Message.Contains("permiso", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
         /// Envía el aviso de error al servicio de notificaciones (Url y SharedSecret salen del archivo de secretos).
         /// Recibe el logger ya resuelto porque corre después de que el request terminó: no puede usar HttpContext.
         /// Nunca lanza excepciones: si algo falla, solo queda en el log.
@@ -191,9 +214,24 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     return;
                 }
 
-                await GESI.CORE.V3.Utilidades.NotificacionRemota
+                var respuesta = await GESI.CORE.V3.Utilidades.NotificacionRemota
                        .SendAsync(url, sharedSecret, titulo, mensaje, new Dictionary<string, object?>())
                        .ConfigureAwait(false);
+                //ReportoErrroAGrupoESI-2553
+
+                // NUEVO respecto de la V2: si el servicio de notificaciones no devolvió 200, queda como error en el log.
+                // Status 0 = no se pudo conectar (timeout, sin red, URL inválida); el motivo viene en Body.
+                if (respuesta.StatusCode != 200)
+                {
+                    string cuerpo = respuesta.Body ?? "";
+                    if (cuerpo.Length > 500)
+                        cuerpo = cuerpo.Substring(0, 500) + "…";
+
+                    apiLogger.LoguearSucesosAPI("Notificación remota rechazada por " + url + ": status " + respuesta.StatusCode +
+                        (cuerpo != "" ? " | Respuesta: " + cuerpo : ""),
+                        tTiposDeError.tError, usuario, endpoint, empresaID, 0, codigoErrorInterno: respuesta.StatusCode);
+                    return;
+                }
 
                 // Igual que la V2: queda registrado que el aviso salió
                 apiLogger.LoguearSucesosAPI("Notificación remota enviada a: " + url,
