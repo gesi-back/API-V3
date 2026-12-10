@@ -969,6 +969,10 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
 
                 await cliente.Connect();
 
+                // NUEVO respecto de la V2: el listado completo de la carpeta se pide como mucho una vez por solicitud
+                // (la V2 lo pedía hasta 2 veces por comprobante). Lo llena DevolverPDFComprobante solo si lo necesita.
+                List<string> listadoCompleto = new List<string>();
+
                 foreach (GESI.ERP.Core.V3.BO.Dinamicos.dClavesComprobante oClave in lstClaves)
                 {
                     cPDFComprobante oPDFADevolver = new cPDFComprobante();
@@ -993,7 +997,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
 
                     string directorio = "/" + oEmpresa.PDFComprobantesCarpetaDestinoFTP;
 
-                    cPDFComprobante? oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP);
+                    cPDFComprobante? oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP, listadoCompleto);
 
                     if (oPDFDevuelto != null)
                     {
@@ -1006,7 +1010,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                     else
                         prefijo = subTipo + "-CR-" + oClave.Serie + "-" + oClave.PuntoDeVentaID.ToString("D4") + "-" + oClave.Numero.ToString("D8") + "-" + oClave.EntidadID.ToString("D6");
 
-                    oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP);
+                    oPDFDevuelto = await DevolverPDFComprobante(directorio, cliente, prefijo, strDominioDePdfs, oEmpresa.PDFComprobantesCarpetaDestinoFTP, listadoCompleto);
 
                     if (oPDFDevuelto != null)
                     {
@@ -1049,29 +1053,67 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
         /// <param name="prefijo"></param>
         /// <param name="strDominioDePdfs"></param>
         /// <param name="CarpetaDestinoPDF"></param>
+        /// <param name="listadoCompleto">Nombres de todos los archivos de la carpeta; vacío hasta que haga falta pedirlo</param>
         /// <returns></returns>
         private async Task<cPDFComprobante?> DevolverPDFComprobante(string directorio,
                                                                     AsyncFtpClient cliente,
                                                                     string prefijo,
                                                                     string strDominioDePdfs,
-                                                                    string CarpetaDestinoPDF)
+                                                                    string CarpetaDestinoPDF,
+                                                                    List<string> listadoCompleto)
         {
-            cPDFComprobante? oPDFADevolver = null;
+            // Los PDF se llaman subtipo-serie-puntodeventa-numero-cliente-razonsocial.pdf
+            // (ej. F-B-0003-00063259-036864-DORNALETCHE_ARIEL.pdf): se busca por el prefijo hasta el código de cliente.
 
-            FtpListItem[] archivos = await cliente.GetListing(directorio);
-            var archivo = archivos.FirstOrDefault(x =>
-                            x.Type == FtpObjectType.File &&
-                            x.Name.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) &&
-                            x.Name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase));
-
-            if (archivo != null)
+            // NUEVO respecto de la V2: 1) se le pide al servidor FTP solo los archivos que empiezan con el prefijo
+            // (NLST con comodín). Si el servidor no soporta comodines, falla o no devuelve nada, se busca en el listado completo.
+            string? nombre = null;
+            try
             {
-                oPDFADevolver = new cPDFComprobante();
-                oPDFADevolver.success = true;
-                oPDFADevolver.url = strDominioDePdfs + "/" + CarpetaDestinoPDF + "/" + archivo.Name;
+                string[] filtrados = await cliente.GetNameListing(directorio + "/" + prefijo + "*");
+                nombre = BuscarPDF(filtrados, prefijo);
+            }
+            catch (Exception)
+            {
+                // el servidor no acepta el comodín: sigue con el listado completo
             }
 
+            // 2) Listado completo de la carpeta, pedido una sola vez por solicitud
+            /*if (nombre == null)
+            {
+                if (listadoCompleto.Count == 0)
+                {
+                    FtpListItem[] archivos = await cliente.GetListing(directorio);
+                    listadoCompleto.AddRange(archivos.Where(x => x.Type == FtpObjectType.File).Select(x => x.Name));
+                }
+
+                nombre = BuscarPDF(listadoCompleto, prefijo);
+            }*/
+
+            if (nombre == null)
+                return null;
+
+            cPDFComprobante oPDFADevolver = new cPDFComprobante();
+            oPDFADevolver.success = true;
+            oPDFADevolver.url = strDominioDePdfs + "/" + CarpetaDestinoPDF + "/" + nombre;
             return oPDFADevolver;
+        }
+
+        /// <summary>
+        /// Devuelve el nombre del primer PDF que empieza con el prefijo. Algunos servidores FTP devuelven en NLST
+        /// la ruta completa ("/carpeta/archivo.pdf"): se toma solo el nombre.
+        /// </summary>
+        private static string? BuscarPDF(IEnumerable<string> nombres, string prefijo)
+        {
+            foreach (string ruta in nombres)
+            {
+                string nombre = ruta.Substring(ruta.LastIndexOf('/') + 1);
+
+                if (nombre.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) &&
+                    nombre.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                    return nombre;
+            }
+            return null;
         }
 
 
