@@ -18,8 +18,9 @@ namespace GESI.CORE.API.Web.V3.Middleware
     {
         private const int MaximoBody = 8 * 1024;
 
-        // Lo que no se registra: Swagger y archivos del navegador
-        private static readonly string[] RutasSinRegistro = ["/swagger", "/favicon.ico"];
+        // Lo que no se registra: Swagger, archivos del navegador y api/Health (un monitor lo consulta cada pocos segundos;
+        // sus fallas se registran igual en el log de errores, desde HealthController)
+        private static readonly string[] RutasSinRegistro = ["/swagger", "/favicon.ico", Controllers.HealthController.Ruta];
 
         // Contraseñas y claves que puedan venir en el body no quedan en el log
         private static readonly Regex CamposSensibles = new(

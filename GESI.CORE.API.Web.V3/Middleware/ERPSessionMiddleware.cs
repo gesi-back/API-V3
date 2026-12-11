@@ -23,7 +23,9 @@ namespace GESI.CORE.API.Web.V3.Middleware
         {
             // NUEVO respecto de la V2: la descarga de PDF con link firmado se abre desde un navegador, que no manda
             // GrupoESI ni token. La seguridad la da la firma del link (la valida PdfController).
-            if (context.Request.Path.StartsWithSegments(LinksPDF.RutaDescarga, StringComparison.OrdinalIgnoreCase))
+            // NUEVO respecto de la V2: api/Health tampoco pide GrupoESI, para que lo pueda consultar cualquier monitor
+            if (context.Request.Path.StartsWithSegments(LinksPDF.RutaDescarga, StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.StartsWithSegments(Controllers.HealthController.Ruta, StringComparison.OrdinalIgnoreCase))
             {
                 await next(context);
                 return;
