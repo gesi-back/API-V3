@@ -17,6 +17,51 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                      IPreciosServicio PreciosMgr,
                                      IExistenciasServicio ExistenciasMgr) : ApiControllerBase
     {
+        /// <summary>
+        /// Obtiene el listado de productos
+        /// </summary>
+        /// <remarks>
+        /// Devuelve los productos con sus precios y stock dentro del ERP. Si viene alguna fecha de modificaciones
+        /// (fechamodificaciones, fechamodificacionesimagenes o fechamodificacionesprecios) se devuelven solo los productos
+        /// modificados desde esa fecha; si no, se aplican los demás filtros.
+        /// </remarks>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de productos por página</param>
+        /// <param name="costos">Define si se incluyen los costos por proveedor</param>
+        /// <param name="imagenes">Define si se incluyen las imágenes del producto</param>
+        /// <param name="fechamodificaciones">Devuelve los productos con modificaciones en sus datos generales desde esta fecha (AAAA-MM-DD)</param>
+        /// <param name="stock">Define si se incluyen las existencias por depósito</param>
+        /// <param name="publicaecommerce">S = solo los marcados para ecommerce, N = solo los no marcados, T = todos (por defecto T)</param>
+        /// <param name="aplicaciones">Define si se incluyen las aplicaciones de los productos</param>
+        /// <param name="fechamodificacionesimagenes">Devuelve los productos con cambios en sus imágenes desde esta fecha (AAAA-MM-DD)</param>
+        /// <param name="precios">Define si se incluyen los precios de los canales de venta del usuario</param>
+        /// <param name="sucursales">Filtra los productos por sucursal; códigos separados por coma</param>
+        /// <param name="almacenes">Filtra el stock por almacén; códigos separados por coma</param>
+        /// <param name="fechamodificacionesprecios">Devuelve los productos con cambios en sus precios desde esta fecha (AAAA-MM-DD)</param>
+        /// <param name="codigosadicionales">Define si se incluyen los códigos adicionales</param>
+        /// <param name="definicionesporalmacen">Define si se incluyen las definiciones por almacén</param>
+        /// <param name="insumos">Define si se incluyen los insumos del producto</param>
+        /// <param name="impuestos">Define si se incluyen los impuestos internos del producto</param>
+        /// <param name="cuentas">Define si se incluyen las cuentas contables del producto</param>
+        /// <param name="elementos">Define si se incluyen los elementos del producto</param>
+        /// <param name="canalesDeVenta">Limita los precios a estos canales de venta (separados por coma), dentro de los habilitados para el usuario</param>
+        /// <param name="subproductos">Define si se incluyen los códigos de los subproductos</param>
+        /// <param name="soloproductospadre">Devuelve solamente los productos padre</param>
+        /// <param name="rubros">Filtra por rubros; códigos separados por coma</param>
+        /// <param name="subrubros">Filtra por subrubros; códigos separados por coma</param>
+        /// <param name="subsubrubros">Filtra por subsubrubros; códigos separados por coma</param>
+        /// <param name="filtroArticulos1">Filtra por el filtro de artículos 1 (por ejemplo marcas); códigos separados por coma</param>
+        /// <param name="filtroArticulos2">Filtra por el filtro de artículos 2 (por ejemplo líneas); códigos separados por coma</param>
+        /// <param name="filtroArticulos3">Filtra por el filtro de artículos 3; códigos separados por coma</param>
+        /// <param name="ordenarpor">Campo por el que se ordena la lista (vacío = orden predeterminado)</param>
+        /// <param name="direccion">Sentido del orden: ASC o DESC (por defecto ASC)</param>
+        /// <param name="incluirExistenciasEnCero">Define si se incluyen los depósitos con existencia cero</param>
+        /// <param name="incluirExistenciasLotes">Define si se incluye el stock por lote en cada depósito</param>
+        /// <param name="incluirSucursalesHabilitadas">Define si se incluyen las sucursales en las que está habilitado el producto</param>
+        /// <param name="proveedorID">Filtra por proveedor; códigos separados por coma</param>
+        /// <param name="incluirLotesDelProducto">Define si se incluyen los lotes del producto</param>
+        /// <param name="codigos">Devuelve solo estos productos; códigos separados por coma</param>
+        /// <param name="estado">Filtra por estado del producto (vacío = todos)</param>
         [HttpGet("GetList")]
         public ActionResult<cResponseProductos> Get(int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                     int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize,
@@ -68,6 +113,40 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                             insumos: insumos,
                                                                             impuestos: impuestos, cuentas: cuentas, elementos: elementos, canalesDeVenta: canalesDeVenta, subproductos: subproductos, soloproductospadre: soloproductospadre, rubros: rubros, subrubros: subrubros, subsubrubros: subsubrubros, filtroArticulos1: filtroArticulos1, filtroArticulos2: filtroArticulos2, filtroArticulos3: filtroArticulos3, ordenarPor: ordenarpor, direccion: direccion, incluirExistenciaAlmacenesEnCero: incluirExistenciasEnCero, incluirExistenciasLotes: incluirExistenciasLotes, incluirSucursalesHabilitadas: incluirSucursalesHabilitadas, proveedorID: proveedorID, parametros: this.HttpContext.Request.QueryString.ToString(), incluirLotesDelProducto: incluirLotesDelProducto, codigos: codigos, estado: estado));
 
+        /// <summary>
+        /// Obtiene un listado de productos según una expresión de búsqueda
+        /// </summary>
+        /// <remarks>
+        /// Busca por descripción, descripción reducida, extendida o comentario interno del producto.
+        /// </remarks>
+        /// <param name="expresion">Texto a buscar</param>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de productos por página</param>
+        /// <param name="costos">Define si se incluyen los costos por proveedor</param>
+        /// <param name="categoriasafiltrar">Filtra por categorías; códigos separados por coma</param>
+        /// <param name="imagenes">Define si se incluyen las imágenes de los productos</param>
+        /// <param name="stock">Define si se incluyen las existencias por depósito</param>
+        /// <param name="publicaecommerce">S = solo los marcados para ecommerce, N = solo los no marcados, T = todos (por defecto T)</param>
+        /// <param name="aplicaciones">Define si se incluyen las aplicaciones de los productos</param>
+        /// <param name="codigosadicionales">Define si se incluyen los códigos adicionales</param>
+        /// <param name="definicionesporalmacen">Define si se incluyen las definiciones por almacén</param>
+        /// <param name="insumos">Define si se incluyen los insumos de los productos</param>
+        /// <param name="impuestos">Define si se incluyen los impuestos internos del producto</param>
+        /// <param name="cuentas">Define si se incluyen las cuentas contables del producto</param>
+        /// <param name="elementos">Define si se incluyen los elementos del producto</param>
+        /// <param name="soloproductospadre">Busca solamente entre los productos padre</param>
+        /// <param name="rubros">Filtra por rubros; códigos separados por coma</param>
+        /// <param name="subrubros">Filtra por subrubros; códigos separados por coma</param>
+        /// <param name="subsubrubros">Filtra por subsubrubros; códigos separados por coma</param>
+        /// <param name="filtroArticulos1">Filtra por el filtro de artículos 1; códigos separados por coma</param>
+        /// <param name="filtroArticulos2">Filtra por el filtro de artículos 2; códigos separados por coma</param>
+        /// <param name="filtroArticulos3">Filtra por el filtro de artículos 3; códigos separados por coma</param>
+        /// <param name="ordenarPor">Campo por el que se ordena la lista (vacío = orden predeterminado)</param>
+        /// <param name="direccion">Sentido del orden: ASC o DESC</param>
+        /// <param name="estado">Filtra por estado del producto (vacío = todos)</param>
+        /// <param name="incluirSucursalesHabilitadas">Define si se incluyen las sucursales en las que está habilitado el producto</param>
+        /// <param name="proveedorID">Filtra por proveedor; códigos separados por coma</param>
+        /// <param name="incluirLotesDelProducto">Define si se incluyen los lotes del producto</param>
         [HttpGet("GetSearchResults")]
         public ActionResult<cResponseProductos> GetSearchResults(string expresion = "",
                                             int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
@@ -109,6 +188,25 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                                     insumos: insumos,
                                                                                     impuestos: impuestos, cuentas: cuentas, elementos: elementos, soloproductospadre: soloproductospadre, rubros: rubros, subrubros: subrubros, subsubrubros: subsubrubros, filtroArticulos1: filtroArticulos1, filtroArticulos2: filtroArticulos2, filtroArticulos3: filtroArticulos3, ordenarPor: ordenarPor, direccion: direccion, estado: estado, proveedorID: proveedorID, parametros: this.HttpContext.Request.QueryString.ToString(), token: "", incluirLotesDelProducto: incluirLotesDelProducto));
 
+        /// <summary>
+        /// Obtiene un producto del ERP
+        /// </summary>
+        /// <remarks>
+        /// Devuelve el producto con sus precios (en los canales de venta del usuario) y su stock.
+        /// </remarks>
+        /// <param name="productoID">Código de producto (obligatorio)</param>
+        /// <param name="canalDeVentaID">Código de canal de venta</param>
+        /// <param name="costos">Define si se incluyen los costos por proveedor</param>
+        /// <param name="imagenes">Define si se incluyen las imágenes del producto</param>
+        /// <param name="stock">Define si se incluyen las existencias por depósito</param>
+        /// <param name="insumos">Define si se incluyen los insumos del producto</param>
+        /// <param name="impuestos">Define si se incluyen los impuestos internos del producto</param>
+        /// <param name="cuentas">Define si se incluyen las cuentas contables del producto</param>
+        /// <param name="elementos">Define si se incluyen los elementos del producto</param>
+        /// <param name="subproductos">Define si se incluyen sus subproductos</param>
+        /// <param name="incluirExistenciasEnCero">Define si se incluyen los depósitos con existencia cero</param>
+        /// <param name="incluirExistenciasLotes">Define si se incluye la existencia por lote</param>
+        /// <param name="incluirSucursalesHabilitadas">Define si se incluyen las sucursales en las que está habilitado el producto</param>
         [HttpGet("GetItem")]
         public ActionResult<cResponseProducto> GetItem(string productoID = "",
                                     int canalDeVentaID = 0,
@@ -135,6 +233,17 @@ namespace GESI.CORE.API.Web.V3.Controllers
 
 
 
+        /// <summary>
+        /// Obtiene el historial de costos de los productos
+        /// </summary>
+        /// <remarks>
+        /// Requiere permiso sobre costos; sin permiso devuelve 403.
+        /// </remarks>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de registros por página</param>
+        /// <param name="productoID">Código de producto. Vacío = todos</param>
+        /// <param name="fechaDesde">Fecha desde, formato AAAA-MM-DD</param>
+        /// <param name="fechaHasta">Fecha hasta, formato AAAA-MM-DD</param>
         [HttpGet("GetHistorialDeCostos")]
         [EnableCors("MyCorsPolicy")]
         [Produces("application/json")]
@@ -162,6 +271,9 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Obtiene el historial de precios de un producto
         /// </summary>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de registros por página</param>
+        /// <param name="productoID">Código de producto</param>
         [HttpGet("GetHistorialDePrecios")]
         public ActionResult<cResponseHistorialDePrecios> GetHistorialPrecios(int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
                                                                              int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize,
@@ -204,6 +316,12 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Obtiene las existencias de los productos cuyo stock cambió desde una fecha
         /// </summary>
+        /// <param name="fechamodificaciones">Fecha desde la que se buscan cambios de stock, formato AAAA-MM-DD (obligatorio)</param>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de productos por página</param>
+        /// <param name="almacenes">Filtra por almacén; códigos separados por coma</param>
+        /// <param name="sucursales">Filtra por sucursal; códigos separados por coma</param>
+        /// <param name="incluirExistenciasLotes">Define si se incluye el stock por lote</param>
         [HttpGet("GetExistenciasConModificacionesDesdeFecha")]
         public ActionResult<cResponseExistencias> GetExistenciasConModificacionesDesdeFecha(string fechamodificaciones = "",
                                                                                             int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,

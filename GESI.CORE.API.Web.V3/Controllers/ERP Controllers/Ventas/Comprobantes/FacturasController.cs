@@ -53,6 +53,8 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Cambia el estado de facturas
         /// </summary>
+        /// <param name="lstClaves">Facturas a las que se les cambia el estado</param>
+        /// <param name="estadoID">Estado de comprobante a asignar (ver Maestros/EstadosDeComprobante)</param>
         [HttpPut("SetearEstado")]
         public ActionResult<cResponse> SetState([FromBody] List<dClaveComprobanteDeVenta>? lstClaves, int estadoID = 0)
             => Responder(() => MovimientosDeClientesMgr.SetearEstadoComprobante(lstClaves, estadoID));

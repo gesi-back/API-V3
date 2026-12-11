@@ -16,9 +16,9 @@ namespace GESI.CORE.API.Web.V3.Controllers.ERP_Controllers.Contabilidad
         /// <summary>
         /// Libro diario del ejercicio
         /// </summary>
-        /// <param name="ejercicioID"></param>
-        /// <param name="desde"></param>
-        /// <param name="hasta"></param>
+        /// <param name="ejercicioID">Ejercicio contable (obligatorio)</param>
+        /// <param name="desde">Fecha desde, formato AAAA-MM-DD. Vacío = inicio del ejercicio</param>
+        /// <param name="hasta">Fecha hasta, formato AAAA-MM-DD. Vacío = fin del ejercicio</param>
         /// <returns></returns>
         [HttpGet("LibroDiario")]
         public ActionResult<cResponseLibroDiario> GetLibroDiario(int ejercicioID = 0, DateTime? desde = null,DateTime? hasta = null)
@@ -27,12 +27,12 @@ namespace GESI.CORE.API.Web.V3.Controllers.ERP_Controllers.Contabilidad
         /// <summary>
         /// Mayores de las cuentas contables dentro del ejercicio
         /// </summary>
-        /// <param name="ejercicioID"></param>
-        /// <param name="pageNumber"></param>
-        /// <param name="pageSize"></param>
-        /// <param name="desde"></param>
-        /// <param name="hasta"></param>
-        /// <param name="cuentasIDs"></param>
+        /// <param name="ejercicioID">Ejercicio contable (obligatorio)</param>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de cuentas por página</param>
+        /// <param name="desde">Fecha desde, formato AAAA-MM-DD. Vacío = inicio del ejercicio</param>
+        /// <param name="hasta">Fecha hasta, formato AAAA-MM-DD. Vacío = fin del ejercicio</param>
+        /// <param name="cuentasIDs">Cuentas contables separadas por coma. Vacío = todas</param>
         /// <returns></returns>
         [HttpGet("Mayores")]
         public ActionResult<cResponseMayores> GetMayores(int ejercicioID = 0,int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber, int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize, DateTime? desde = null, DateTime? hasta = null,string? cuentasIDs = null)

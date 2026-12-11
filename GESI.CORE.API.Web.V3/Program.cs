@@ -166,6 +166,9 @@ Bearer eyJhbGciOiJIUzI1NiIs...",
     {
         options.IncludeXmlComments(xmlFile);
     }
+
+    // NUEVO respecto de la V2: lista S/N y descripciones estándar de los parámetros repetidos (Swagger\DocumentacionDeParametrosFilter.cs)
+    options.OperationFilter<GESI.CORE.API.Web.V3.Swagger.DocumentacionDeParametrosFilter>();
 });
 
 

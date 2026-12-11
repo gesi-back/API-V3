@@ -22,6 +22,14 @@ namespace GESI.CORE.API.Web.V3.Controllers
     [ApiController]
     public class LoginController(ILoginServicio loginService,IAuthService authService, IApiLogger APILogger,IAPIHelper APIHelper) : ControllerBase
     {
+        /// <summary>
+        /// Inicia sesión con usuario y contraseña y devuelve el token de acceso
+        /// </summary>
+        /// <remarks>
+        /// El token se envía en las siguientes solicitudes en el header Authorization: Bearer {token}.
+        /// Con el refresh_token se obtiene un token nuevo en api/Autenticacion/RefreshToken.
+        /// </remarks>
+        /// <param name="credenciales">Usuario y contraseña</param>
         [HttpPost]
         [EnableCors("MyCorsPolicy")]
         [Produces("application/json")]        

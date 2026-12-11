@@ -13,6 +13,11 @@ namespace GESI.CORE.API.Web.V3.Controllers
     public class CanalesDeVentaController(ICanalesDeVentaServicio canalesDeVenta) : ApiControllerBase
     {
 
+        /// <summary>
+        /// Obtiene el listado de canales de venta
+        /// </summary>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de canales por página</param>
         [HttpGet("GetList")]
         public ActionResult<cResponseCanalesDeVenta> Get(
         int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,

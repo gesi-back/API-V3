@@ -44,6 +44,9 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Indica si un producto está en la foja
         /// </summary>
+        /// <param name="empresaID">Opcional; si viene tiene que ser la empresa de la sesión</param>
+        /// <param name="fojaID">Codigo de foja</param>
+        /// <param name="productoID">Codigo de producto a buscar</param>
         [HttpGet("GetProducto")]
         public ActionResult<cResponseGetProductoEncontradoFoja> GetProducto(int empresaID = 0, int fojaID = 0, string productoID = "")
             => Responder(() => RepartosMgr.GetProductoFoja(empresaID, fojaID, productoID));
@@ -51,6 +54,12 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Obtiene los comprobantes que no están asignados a ninguna foja
         /// </summary>
+        /// <param name="fechadesde">Fecha desde, formato AAAA-MM-DD</param>
+        /// <param name="fechahasta">Fecha hasta, formato AAAA-MM-DD</param>
+        /// <param name="vendedorID">Filtra por vendedor. 0 = todos</param>
+        /// <param name="repartidorID">Filtra por repartidor. 0 = todos</param>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de comprobantes por página</param>
         [HttpGet("GetComprobantesNoAsignados")]
         public ActionResult<cResponseMovimientoDeClientes> GetComprobantesNoAsignados(string fechadesde = "",
                                                                                       string fechahasta = "",
@@ -63,6 +72,9 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Compara los productos y cantidades cargados contra la foja
         /// </summary>
+        /// <param name="empresaID">Opcional; si viene tiene que ser la empresa de la sesión</param>
+        /// <param name="fojaID">Codigo de foja</param>
+        /// <param name="dicProductosYCantidades">Productos cargados y sus cantidades: { "codigoDeProducto": cantidad }</param>
         [HttpPost("CompararProductos")]
         public ActionResult<cResponseCompararProductos> CompararProductos(int empresaID = 0,
                                                                           int fojaID = 0,
@@ -72,6 +84,9 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <summary>
         /// Cierra la carga de la foja con los productos controlados y un comentario
         /// </summary>
+        /// <param name="empresaID">Opcional; si viene tiene que ser la empresa de la sesión</param>
+        /// <param name="fojaID">Codigo de foja</param>
+        /// <param name="oCierreFoja">Productos controlados y comentario del cierre</param>
         [HttpPost("CerrarCargaFoja")]
         public ActionResult<cResponseCompararProductos> CerrarCargaFoja(int empresaID = 0, int fojaID = 0, [FromBody] cCierreFoja? oCierreFoja = null)
             => Responder(() => RepartosMgr.CerrarCargaFoja(empresaID, fojaID, oCierreFoja));
