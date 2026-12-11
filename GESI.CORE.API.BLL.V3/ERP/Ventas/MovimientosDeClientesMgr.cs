@@ -1013,14 +1013,15 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
             catch (ApplicationException app)
             {
                 cPDFComprobante oPdf = new cPDFComprobante();
-                oPdf.error = new cError(400, app.Message, ApiErrors.errInternalServerError);
+                oPdf.error = new cError((int)cCodigosError.cDatosNoEncontrados, app.Message, ApiErrors.errDatosNoEncontrados);
+                oPdf.success = false;
 
                 lstRespuesta.Add(oPdf);
             }
             catch (Exception ex)
             {
                 cPDFComprobante oPdf = new cPDFComprobante();
-                oPdf.error = new cError(500, ex.Message, ApiErrors.errInternalServerError);
+                oPdf.error = new cError((int)cCodigosError.cErrorInternoAplicacion, ex.Message, ApiErrors.errInternalServerError);
 
                 lstRespuesta.Add(oPdf);
             }
