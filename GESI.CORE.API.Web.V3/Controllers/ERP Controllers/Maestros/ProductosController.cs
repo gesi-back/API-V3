@@ -207,6 +207,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <param name="incluirExistenciasEnCero">Define si se incluyen los depósitos con existencia cero</param>
         /// <param name="incluirExistenciasLotes">Define si se incluye la existencia por lote</param>
         /// <param name="incluirSucursalesHabilitadas">Define si se incluyen las sucursales en las que está habilitado el producto</param>
+        /// <param name="definicionesporalmacen">Define si se incluyen los parametros por almacen</param>
         [HttpGet("GetItem")]
         public ActionResult<cResponseProducto> GetItem(string productoID = "",
                                     int canalDeVentaID = 0,
@@ -220,7 +221,8 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                     string subproductos = "N",
                                     string incluirExistenciasEnCero = "N",
                                     string incluirExistenciasLotes = "N",
-                                    string incluirSucursalesHabilitadas = "N")
+                                    string incluirSucursalesHabilitadas = "N",
+                                    string definicionesporalmacen = "N")
             => Responder(() =>  productoServicio.GetItem(productoID,
                                                                             canalDeVentaID,
                                                                             costos,
@@ -229,7 +231,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                             insumos: insumos,
                                                                             impuestos: impuestos,
                                                                             cuentas: cuentas,
-                                                                            subproductos: subproductos, strIncluirExistenciasEnCero: incluirExistenciasEnCero, incluirExistenciasLotes: incluirExistenciasLotes));
+                                                                            subproductos: subproductos, strIncluirExistenciasEnCero: incluirExistenciasEnCero, incluirExistenciasLotes: incluirExistenciasLotes,definicionesporalmacen:definicionesporalmacen));
 
 
 

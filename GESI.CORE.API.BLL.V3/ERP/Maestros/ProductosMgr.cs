@@ -102,7 +102,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                             string subproductos = "N",
                                                                             string strIncluirExistenciasEnCero = "N",
                                                                             string incluirExistenciasLotes = "N",
-                                                                            string incluirSucursalesHabilitadas = "N");
+                                                                            string incluirSucursalesHabilitadas = "N",
+                                                                            string definicionesporalmacen = "N");
 
         cResponseHistorialCostos HistorialCostosGet(int pageNumber,
                                                                    int pageSize,
@@ -988,7 +989,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                             string subproductos = "N",
                                                                             string strIncluirExistenciasEnCero = "N",
                                                                             string incluirExistenciasLotes = "N",
-                                                                            string incluirSucursalesHabilitadas = "N")
+                                                                            string incluirSucursalesHabilitadas = "N",
+                                                                            string definicionesporalmacen = "N")
         {
             // Parámetros S/N/P sin distinguir mayúsculas
             costos = Flag(costos);
@@ -1002,6 +1004,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
             strIncluirExistenciasEnCero = Flag(strIncluirExistenciasEnCero);
             incluirExistenciasLotes = Flag(incluirExistenciasLotes);
             incluirSucursalesHabilitadas = Flag(incluirSucursalesHabilitadas);
+            definicionesporalmacen = Flag(definicionesporalmacen);
 
             cResponseProducto oResponse = new cResponseProducto();
 
@@ -1026,8 +1029,6 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                 else
                     strCosto = "N";
 
-
-
                 List<int> CanalesDeVenta = canalesDeVentaBLL.GetCanalesDeVentaPorUsuario(sesion?.EmpresaID ?? 0,
                                                                                                                     sesion?.Usuario ?? "");
 
@@ -1046,7 +1047,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                             strDevolverImagenes: imagenes,
                                                                             intAAlmacenes: sesion?.Almacenes,
                                                                             strDevolverCuentasXProducto: cuentas,
-                                                                            strDevolverElementosXEntidad: elementos, strDevolverSubProductos: subproductos, blnBlIncluirExistenciaAlmacenesEn0: (strIncluirExistenciasEnCero == "S"), blnBlIncluirExistenciasLotes: (incluirExistenciasLotes.Equals("S")), strDevolverSucursalesHabilitadas: incluirSucursalesHabilitadas);
+                                                                            strDevolverElementosXEntidad: elementos, strDevolverSubProductos: subproductos, blnBlIncluirExistenciaAlmacenesEn0: (strIncluirExistenciasEnCero == "S"), blnBlIncluirExistenciasLotes: (incluirExistenciasLotes.Equals("S")), strDevolverSucursalesHabilitadas: incluirSucursalesHabilitadas,strDevolverDefinicionesPorAlmacen:definicionesporalmacen);
 
                 if (lstProductos?.Count > 0)
                     oResponse.producto = new BO.V3.ERP.Maestros.cProducto(lstProductos[0]);

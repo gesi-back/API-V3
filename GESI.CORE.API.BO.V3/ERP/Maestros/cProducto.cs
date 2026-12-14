@@ -121,6 +121,7 @@ namespace GESI.CORE.API.BO.V3.ERP.Maestros
             Destacado = padre.Destacado;
             LotesProducto = padre.LotesProducto;
             EsUnSubProductoDe = padre.EsUnSubProductoDe;
+            ControlDeStock = padre.ControlDeStock;
         }
 
 
