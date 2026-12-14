@@ -28,7 +28,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <param name="tiposDeCliente">Permite filtrar por tipo de cliente</param>
         /// <param name="canalesDeVenta">Permite filtrar por canales de venta</param>
         /// <param name="formasDePago">Permite filtrar por formas de pago</param>
-        /// <param name="condicionesIVA">Permite filtrar por condiciones de IVA</param>
+        /// <param name="condicionIVA">Permite filtrar por condicion de IVA</param>
         /// <param name="ordenarPor">Marca el campo por el que se ordena la lista</param>
         /// <param name="direccion">Marca el tipo de ordenamiento (asc, desc)</param>
         /// <param name="definicionesSucursal">Define si se devuelven las definiciones por sucursal (S/N)</param>
@@ -43,7 +43,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                        string? tiposDeCliente = null,
                                                        string? canalesDeVenta = null,
                                                        string? formasDePago = null,
-                                                       string? condicionesIVA = null,
+                                                       string? condicionIVA = null,
                                                        string? ordenarPor = null,
                                                        string? direccion = null,
                                                        string definicionesSucursal = "N")
@@ -57,7 +57,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                    tiposDeCliente,
                                                    canalesDeVenta,
                                                    formasDePago,
-                                                   condicionesIVA,
+                                                   condicionIVA,
                                                    ordenarPor,
                                                    direccion,
                                                    definicionesSucursal));

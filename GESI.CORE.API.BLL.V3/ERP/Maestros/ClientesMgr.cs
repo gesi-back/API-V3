@@ -15,7 +15,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
         cResponseClientes GetList(int pageNumber, int pageSize,
                                   string sucursales, string preciosespeciales, string fechamodificaciones,
                                   string contactos, string unidadesdecliente,
-                                  string? tiposDeCliente, string? canalesDeVenta, string? formasDePago, string? condicionesIVA,
+                                  string? tiposDeCliente, string? canalesDeVenta, string? formasDePago, string? condicionIVA,
                                   string? ordenarPor, string? direccion, string definicionesSucursal);
 
         cResponseCliente GetItem(int clienteID, string sucursales, string preciosespeciales, string contactos, string unidadesdecliente);
@@ -53,7 +53,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
         public cResponseClientes GetList(int pageNumber, int pageSize,
                                          string sucursales, string preciosespeciales, string fechamodificaciones,
                                          string contactos, string unidadesdecliente,
-                                         string? tiposDeCliente, string? canalesDeVenta, string? formasDePago, string? condicionesIVA,
+                                         string? tiposDeCliente, string? canalesDeVenta, string? formasDePago, string? condicionIVA,
                                          string? ordenarPor, string? direccion, string definicionesSucursal)
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
@@ -95,7 +95,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                     lstCodigosClientes = clientesBLL.GetSearchResults(strTipoDeCliente: tiposDeCliente!,
                                                                       strCanalesDeVenta: canalesDeVenta!,
                                                                       strFormasDePago: formasDePago!,
-                                                                      strCondicionesIVA: condicionesIVA!,
+                                                                      strCondicionesIVA: condicionIVA!,
                                                                       strOrdenarPor: ordenarPor!,
                                                                       strDireccion: direccion!) ?? new List<string>();
                 }
