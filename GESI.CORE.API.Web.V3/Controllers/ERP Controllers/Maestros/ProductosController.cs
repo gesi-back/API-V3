@@ -24,6 +24,11 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// Devuelve los productos con sus precios y stock dentro del ERP. Si viene alguna fecha de modificaciones
         /// (fechamodificaciones, fechamodificacionesimagenes o fechamodificacionesprecios) se devuelven solo los productos
         /// modificados desde esa fecha; si no, se aplican los demás filtros.
+        ///
+        /// | Campo | Descripción |
+        /// |---|---|
+        /// | `TalleID` | Código del talle del producto (ver api/Maestros/Talles). 0 = sin talle. |
+        /// | `ColorID` | Código del color del producto (ver api/Maestros/Colores). 0 = sin color. |
         /// </remarks>
         /// <param name="pageNumber">Número de página, empezando en 1</param>
         /// <param name="pageSize">Cantidad de productos por página</param>
@@ -118,6 +123,11 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// </summary>
         /// <remarks>
         /// Busca por descripción, descripción reducida, extendida o comentario interno del producto.
+        ///
+        /// | Campo | Descripción |
+        /// |---|---|
+        /// | `TalleID` | Código del talle del producto (ver api/Maestros/Talles). 0 = sin talle. |
+        /// | `ColorID` | Código del color del producto (ver api/Maestros/Colores). 0 = sin color. |
         /// </remarks>
         /// <param name="expresion">Texto a buscar</param>
         /// <param name="pageNumber">Número de página, empezando en 1</param>
@@ -193,6 +203,11 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// </summary>
         /// <remarks>
         /// Devuelve el producto con sus precios (en los canales de venta del usuario) y su stock.
+        ///
+        /// | Campo | Descripción |
+        /// |---|---|
+        /// | `TalleID` | Código del talle del producto (ver api/Maestros/Talles/GetItem). 0 = sin talle. |
+        /// | `ColorID` | Código del color del producto (ver api/Maestros/Colores/GetItem). 0 = sin color. |
         /// </remarks>
         /// <param name="productoID">Código de producto (obligatorio)</param>
         /// <param name="canalDeVentaID">Código de canal de venta</param>
