@@ -449,6 +449,12 @@ namespace GESI.CORE.API.BLL.V3
             public static string Promociones(string accion)
                 => $"{Base}/Promociones/{accion}";
 
+            public static string Colores(string accion)
+                => $"{Base}/Colores/{accion}";
+
+            public static string Talles(string accion)
+                => $"{Base}/Talles/{accion}";
+
             public static string FormasDePago(string accion)
                 => $"{Base}/FormasDePago/{accion}";
 

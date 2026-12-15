@@ -54,6 +54,8 @@ namespace GESI.CORE.API.BLL.V3
             services.AddScoped<IZonasServicio, ZonasServicio>();
             services.AddScoped<IVendedoresServicio, VendedoresServicio>();
             services.AddScoped<IPromocionesServicio, PromocionesServicio>();
+            services.AddScoped<IColoresServicio, ColoresServicio>();
+            services.AddScoped<ITallesServicio, TallesServicio>();
             services.AddScoped<IPaisesServicio, PaisesServicio>();
             services.AddScoped<IDivisasServicio, DivisasServicio>();
             services.AddScoped<IRepartidoresServicio, RepartidoresServicio>();
