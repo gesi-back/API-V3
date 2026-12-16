@@ -65,16 +65,19 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
 
                     List<(string, string)>? lstCodigosModificados = utilidadesBLL.GetRegistrosModificadosDesdeFecha(Sesion.EmpresaID,
                                                                                                                     ((int)LogCambios.tPreciosProductos).ToString(),
-                                                                                                                    oFecha);
+                                                                                                                    oFecha) ?? new();
+
+                    // Si el Core devuelve null en alguna de las dos consultas se toma como lista vacía (antes daba error 500)
+                    lstCodigosModificados.AddRange(utilidadesBLL.GetRegistrosModificadosDesdeFecha(Sesion.EmpresaID,
+                                                                                                                    ((int)LogCambios.tCostosProductos).ToString(),
+                                                                                                                    oFecha) ?? new());
 
                     if (lstCodigosModificados == null || lstCodigosModificados.Count == 0)
                         throw new cDatosNoEncontradosException("No se encontraron productos modificados desde fecha");
 
-                    lstCodigos = new List<string>();
-                    foreach ((string, string) oPrecio in lstCodigosModificados)
-                    {
-                        lstCodigos.Add(oPrecio.Item2);
-                    }
+                    // NUEVO respecto de la V2: sin códigos repetidos (un producto puede estar varias veces en el log
+                    // de precios y en el de costos, y salía repetido en la respuesta)
+                    lstCodigos = lstCodigosModificados.Select(x => x.Item2).Distinct().ToList();
                 }
 
                 string codigosAObtenerPrecio = string.Join(",", lstCodigos);
