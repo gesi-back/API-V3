@@ -34,4 +34,20 @@ namespace GESI.CORE.API.BO.V3.ERP.Maestros
         /// </summary>
         public cPaginacion? paginacion { get; set; }
     }
+
+    /// <summary>
+    /// Respuesta con los saldos de proveedores (NUEVO respecto de la V2)
+    /// </summary>
+    public class cResponseSaldosProveedores : cResponse, IRespuestaPaginada
+    {
+        /// <summary>
+        /// Saldos por proveedor y divisa
+        /// </summary>
+        public List<GESI.ERP.Compras.V3.BO.Dinamicos.dSaldoProveedor>? saldos { get; set; }
+
+        /// <summary>
+        /// Paginacion del resultado
+        /// </summary>
+        public cPaginacion? paginacion { get; set; }
+    }
 }

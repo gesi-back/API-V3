@@ -3,6 +3,7 @@ using GESI.CORE.API.BO.V3.API;
 using GESI.CORE.API.BO.V3.ERP.Maestros;
 using GESI.ERP.Core.V3.BLL;
 using GESI.ERP.Core.V3.BO;
+using GESI.ERP.Compras.V3.BLL;
 using System.Diagnostics;
 
 namespace GESI.CORE.API.BLL.V3.ERP.Maestros
@@ -15,6 +16,9 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
         cResponseProveedores GetSearchResults(string? expresion, string buscarDatosContacto, int pageNumber, int pageSize,
                                               string? tiposDeProveedor, string? formasDePago, string? condicionesIVA,
                                               string? ordenarPor, string? direccion);
+
+        cResponseSaldosProveedores GetSaldos(int pageNumber, int pageSize, string? proveedores, string? tiposDeProveedorID,
+                                             string? fechaHasta, string incluirComprobanteMasAntiguo);
     }
 
     /// <summary>
@@ -23,6 +27,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
     /// </summary>
     internal sealed class ProveedoresServicio(
         IProveedoresBLL proveedoresBLL,
+        ICuentasCorrientesProveedoresBLL cuentasCorrientesProveedoresBLL,
         IAPIHelper apiHelper,
         IApiSessionManager sesion,
         IApiLogger apiLogger) : ServicioBase(apiHelper, sesion, apiLogger), IProveedoresServicio
@@ -176,6 +181,55 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                 oRespuesta.success = true;
                 return oRespuesta;
             }
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: saldos de cuenta corriente de proveedores, una fila por proveedor y divisa.
+        /// Usa CuentasCorrientesProveedoresBLL del Core (usp_erp_Proveedores_GetTotalesSaldos).
+        /// </summary>
+        public cResponseSaldosProveedores GetSaldos(int pageNumber, int pageSize, string? proveedores, string? tiposDeProveedorID,
+                                                    string? fechaHasta, string incluirComprobanteMasAntiguo)
+        {
+            List<uint>? lstProveedores = ListaDeCodigos(proveedores, nameof(proveedores));
+            List<uint>? lstTiposDeProveedor = ListaDeCodigos(tiposDeProveedorID, nameof(tiposDeProveedorID));
+
+            DateTime? dtFechaHasta = null;
+            if (fechaHasta?.Length > 0)
+                dtFechaHasta = DateTime.Parse(fechaHasta);   // fecha inválida → 400
+            else
+                dtFechaHasta = DateTime.Now;
+
+            bool blnComprobanteMasAntiguo = (incluirComprobanteMasAntiguo ?? "").Trim().ToUpperInvariant() == "S";
+
+            return Paginar(new cResponseSaldosProveedores(),
+                           () => cuentasCorrientesProveedoresBLL.GetTotalesSaldos(lstProveedoresIDs: lstProveedores,
+                                                                                  lstTiposDeProveedorID: lstTiposDeProveedor,
+                                                                                  datFechaHasta: dtFechaHasta,
+                                                                                  blnCalcularFechaComprobanteViejo: blnComprobanteMasAntiguo),
+                           pageNumber, pageSize,
+                           endpoint: Endpoint.Maestros.Proveedores("GetSaldos"),
+                           nombreLog: "Proveedores GetSaldos",
+                           mensajeNoEncontrado: "No se encontraron saldos de proveedores",
+                           asignarItems: (r, items) => r.saldos = items);
+        }
+
+        // Códigos separados por coma; vacío = sin filtro. Un código no numérico o negativo → 400
+        private static List<uint>? ListaDeCodigos(string? codigos, string parametro)
+        {
+            if (string.IsNullOrWhiteSpace(codigos))
+                return null;
+
+            List<uint> lstCodigos = new List<uint>();
+
+            foreach (string strCodigo in codigos.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!uint.TryParse(strCodigo, out uint intCodigo))
+                    throw new cFormatoInvalidoException($"El parámetro {parametro} debe tener códigos numéricos separados por coma");
+
+                lstCodigos.Add(intCodigo);
+            }
+
+            return lstCodigos.Count > 0 ? lstCodigos : null;
         }
     }
 }

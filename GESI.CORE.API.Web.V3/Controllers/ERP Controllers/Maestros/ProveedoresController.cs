@@ -1,3 +1,4 @@
+using GESI.CORE.API.BLL.V3;
 using GESI.CORE.API.BLL.V3.ERP.Maestros;
 using GESI.CORE.API.BO.V3.ERP.Maestros;
 using Microsoft.AspNetCore.Mvc;
@@ -62,5 +63,41 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                condicionesIVA,
                                                                ordenarPor,
                                                                direccion));
+
+        /// <summary>
+        /// Obtiene el listado de saldos de cuenta corriente de cada proveedor
+        /// </summary>
+        /// <remarks>
+        /// Devuelve una fila por proveedor y divisa. Todos los filtros son opcionales; el que no se envía no filtra.
+        ///
+        /// | Campo | Descripción |
+        /// |---|---|
+        /// | `ProveedorID`, `RazonSocial`, `Fantasia` | Proveedor. |
+        /// | `Domicilio`, `Localidad`, `CP`, `Telefono`, `Email` | Datos de contacto del proveedor. |
+        /// | `DivisaID` | Divisa de los importes. `null` = el proveedor no tiene movimientos. |
+        /// | `SumaFAC`, `SumaNDB`, `SumaNCR`, `SumaOP` | Totales de facturas, notas de débito, notas de crédito y órdenes de pago. |
+        /// | `SaldoProveedor` | NC + OP - FAC - NDB. **Negativo = se le debe al proveedor.** |
+        /// | `FechaComprobanteAdeudadoMasViejo` | Fecha del comprobante adeudado más antiguo; solo se informa con `incluirComprobanteMasAntiguo=S`. |
+        /// </remarks>
+        /// <param name="pageNumber">Número de página, empezando en 1</param>
+        /// <param name="pageSize">Cantidad de saldos por página</param>
+        /// <param name="proveedores">Filtra por proveedores; códigos separados por coma</param>
+        /// <param name="tiposDeProveedorID">Filtra por tipos de proveedor; códigos separados por coma</param>
+        /// <param name="fechaHasta">Saldo a esta fecha, formato AAAA-MM-DD (vacío = hoy)</param>
+        /// <param name="incluirComprobanteMasAntiguo">Define si se informa la fecha del comprobante adeudado más antiguo</param>
+        // NUEVO respecto de la V2: la V2 no tenía saldos de proveedores
+        [HttpGet("GetSaldos")]
+        public ActionResult<cResponseSaldosProveedores> GetSaldos(int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
+                                                                  int pageSize = (int)pPaginacionValoresPredeterminados.pPageSize,
+                                                                  string? proveedores = null,
+                                                                  string? tiposDeProveedorID = null,
+                                                                  string? fechaHasta = null,
+                                                                  string incluirComprobanteMasAntiguo = "N")
+            => Responder(() => ProveedoresMgr.GetSaldos(pageNumber,
+                                                        pageSize,
+                                                        proveedores,
+                                                        tiposDeProveedorID,
+                                                        fechaHasta,
+                                                        incluirComprobanteMasAntiguo));
     }
 }
