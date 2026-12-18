@@ -59,7 +59,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
         /// NUEVO respecto de la V2: una línea por cada intento de notificación remota de error (enviada o fallida),
         /// en notificaciones\logAPI-NotificacionesSemana{lunes}.txt, para revisar si los avisos están saliendo.
         /// </summary>
-        void LoguearNotificacionRemota(bool enviada, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0);
+        /// <param name="resultado">ENVIADA, FALLO o PRUEBA</param>
+        void LoguearNotificacionRemota(string resultado, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0);
     }
 
     internal sealed class ApiLogger : IApiLogger
@@ -136,10 +137,10 @@ namespace GESI.CORE.API.BLL.V3.CORE
             Escribir(Path.Combine("errors", "detalle"), "logAPI-Detalle", bloque);
         }
 
-        public void LoguearNotificacionRemota(bool enviada, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0)
+        public void LoguearNotificacionRemota(string resultado, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0)
         {
             EscribirLinea("notificaciones", "logAPI-Notificaciones",
-                enviada ? "ENVIADA" : "FALLO", usuario, EmpresaSucursal(empresaID, 0), endpoint,
+                resultado, usuario, EmpresaSucursal(empresaID, 0), endpoint,
                 codigo != 0 ? codigo.ToString() : "", "", descripcion, "", "", "");
         }
 

@@ -203,6 +203,15 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     sharedSecret = GESI.CORE.V3.SEC.Seguridad.UserSecretGet("SharedSecret", ruta);
                 }
 
+                // PRUEBA (quitar cuando se confirme que los secretos se leen bien): qué claves y valores levantó.
+                // El SharedSecret no se escribe completo: largo, primer/último carácter y huella SHA-256 para compararla.
+                apiLogger.LoguearNotificacionRemota("PRUEBA",
+                    "Claves leídas | Ruta: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto) +
+                    " | Usuario del proceso: " + Environment.UserName +
+                    " | Url: " + (string.IsNullOrEmpty(url) ? "(vacía)" : url) +
+                    " | SharedSecret: " + DescribirSecreto(sharedSecret),
+                    usuario, endpoint, empresaID);
+
                 if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(sharedSecret))
                 {
                     // NUEVO respecto de la V2: queda como error (antes era info y se perdía entre las demás líneas)
@@ -237,7 +246,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                 // Igual que la V2: queda registrado que el aviso salió
                 apiLogger.LoguearSucesosAPI("Notificación remota enviada a: " + url,
                     tTiposDeError.tInformativo, usuario, endpoint, empresaID, 0);
-                apiLogger.LoguearNotificacionRemota(true, titulo + " | Enviada a: " + url, usuario, endpoint, empresaID, 200);
+                apiLogger.LoguearNotificacionRemota("ENVIADA", titulo + " | Enviada a: " + url, usuario, endpoint, empresaID, 200);
             }
             catch (Exception exw)
             {
@@ -254,6 +263,20 @@ namespace GESI.CORE.API.Web.V3.Controllers
         }
 
         /// <summary>
+        /// PRUEBA: describe un secreto sin escribirlo. Ej: "largo 32, empieza con 'a', termina con 'z', SHA-256 1A2B3C4D".
+        /// La huella son los primeros 8 caracteres hexadecimales del SHA-256 del valor en UTF-8.
+        /// </summary>
+        private static string DescribirSecreto(string? valor)
+        {
+            if (string.IsNullOrEmpty(valor))
+                return "(vacío)";
+
+            string huella = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor))).Substring(0, 8);
+            return "largo " + valor.Length + ", empieza con '" + valor[0] + "', termina con '" + valor[^1] + "', SHA-256 " + huella +
+                   (valor != valor.Trim() ? " (ATENCIÓN: tiene espacios al principio o al final)" : "");
+        }
+
+        /// <summary>
         /// NUEVO respecto de la V2: un aviso que no salió queda en el log de errores y en el de notificaciones,
         /// con el título del aviso para saber de qué error 500 era (el detalle está en el log de errores con la misma referencia).
         /// </summary>
@@ -262,7 +285,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         {
             apiLogger.LoguearSucesosAPI("Falló la notificación remota: " + motivo, tTiposDeError.tError,
                 usuario, endpoint, empresaID, 0, codigoErrorInterno: codigo != 0 ? codigo : 200);
-            apiLogger.LoguearNotificacionRemota(false, titulo + " | " + motivo, usuario, endpoint, empresaID, codigo);
+            apiLogger.LoguearNotificacionRemota("FALLO", titulo + " | " + motivo, usuario, endpoint, empresaID, codigo);
         }
 
         private static readonly Lazy<string?> RutaSecrets = new(() =>
