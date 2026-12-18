@@ -15,6 +15,7 @@ namespace GESI.CORE.API.BLL.V3.CORE
     ///   errors\logAPI-ErrorSemana{lunes}.txt                errores
     ///   errors\timeout\logAPI-TimeoutSemana{lunes}.txt      timeouts
     ///   errors\detalle\logAPI-DetalleSemana{lunes}.txt      detalle de cada solicitud con error: excepción completa y body
+    ///   notificaciones\logAPI-NotificacionesSemana{lunes}.txt  cada aviso de error 500 por notificación remota: ENVIADA o FALLO
     ///
     /// Columnas de requests / info / errors / timeout (separadas por " | "):
     ///   fecha y hora | tipo | referencia | usuario | empresa/sucursal | endpoint | código | duración | descripción | parámetros | IP | agente
@@ -53,6 +54,12 @@ namespace GESI.CORE.API.BLL.V3.CORE
 
         /// <summary>NUEVO respecto de la V2: bloque con la excepción completa y el body de una solicitud con error.</summary>
         void LoguearDetalleError(string encabezado, string detalle);
+
+        /// <summary>
+        /// NUEVO respecto de la V2: una línea por cada intento de notificación remota de error (enviada o fallida),
+        /// en notificaciones\logAPI-NotificacionesSemana{lunes}.txt, para revisar si los avisos están saliendo.
+        /// </summary>
+        void LoguearNotificacionRemota(bool enviada, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0);
     }
 
     internal sealed class ApiLogger : IApiLogger
@@ -127,6 +134,13 @@ namespace GESI.CORE.API.BLL.V3.CORE
             string bloque = "===== " + Referencia + " | " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " | " + encabezado +
                             Environment.NewLine + detalle.TrimEnd() + Environment.NewLine + Environment.NewLine;
             Escribir(Path.Combine("errors", "detalle"), "logAPI-Detalle", bloque);
+        }
+
+        public void LoguearNotificacionRemota(bool enviada, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0)
+        {
+            EscribirLinea("notificaciones", "logAPI-Notificaciones",
+                enviada ? "ENVIADA" : "FALLO", usuario, EmpresaSucursal(empresaID, 0), endpoint,
+                codigo != 0 ? codigo.ToString() : "", "", descripcion, "", "", "");
         }
 
         /// <summary>Arma la línea con las columnas fijas y la escribe.</summary>

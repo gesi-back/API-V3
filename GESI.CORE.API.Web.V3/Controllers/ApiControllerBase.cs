@@ -205,12 +205,13 @@ namespace GESI.CORE.API.Web.V3.Controllers
 
                 if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(sharedSecret))
                 {
-                    apiLogger.LoguearSucesosAPI(
+                    // NUEVO respecto de la V2: queda como error (antes era info y se perdía entre las demás líneas)
+                    RegistrarFalloDeNotificacion(apiLogger, titulo,
                         "No se encontraron claves secretas. Ruta: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto) +
                         " | Usuario: " + Environment.UserName +
                         " | Url: " + (string.IsNullOrEmpty(url) ? "NO" : "SI") +
                         " | SharedSecret: " + (string.IsNullOrEmpty(sharedSecret) ? "NO" : "SI"),
-                        tTiposDeError.tInformativo, usuario, endpoint, empresaID, 0);
+                        usuario, endpoint, empresaID);
                     return;
                 }
 
@@ -227,22 +228,41 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     if (cuerpo.Length > 500)
                         cuerpo = cuerpo.Substring(0, 500) + "…";
 
-                    apiLogger.LoguearSucesosAPI("Notificación remota rechazada por " + url + ": status " + respuesta.StatusCode +
-                        (cuerpo != "" ? " | Respuesta: " + cuerpo : ""),
-                        tTiposDeError.tError, usuario, endpoint, empresaID, 0, codigoErrorInterno: respuesta.StatusCode);
+                    RegistrarFalloDeNotificacion(apiLogger, titulo,
+                        "Rechazada por " + url + ": status " + respuesta.StatusCode + (cuerpo != "" ? " | Respuesta: " + cuerpo : ""),
+                        usuario, endpoint, empresaID, respuesta.StatusCode);
                     return;
                 }
 
                 // Igual que la V2: queda registrado que el aviso salió
                 apiLogger.LoguearSucesosAPI("Notificación remota enviada a: " + url,
                     tTiposDeError.tInformativo, usuario, endpoint, empresaID, 0);
+                apiLogger.LoguearNotificacionRemota(true, titulo + " | Enviada a: " + url, usuario, endpoint, empresaID, 200);
             }
             catch (Exception exw)
             {
-                apiLogger.LoguearSucesosAPI("Error al enviar notificación remota: " + exw.Message +
-                    " | Ruta secretos: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto),
-                    tTiposDeError.tInformativo, usuario, endpoint, empresaID, 0);
+                // NUEVO respecto de la V2: queda como error y con los mensajes de las excepciones internas
+                // (el envío suele fallar con un HttpRequestException que trae el motivo real adentro)
+                string motivo = exw.Message;
+                for (Exception? interna = exw.InnerException; interna != null; interna = interna.InnerException)
+                    motivo += " -> " + interna.Message;
+
+                RegistrarFalloDeNotificacion(apiLogger, titulo,
+                    "Excepción al enviar: " + motivo + " | Ruta secretos: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto),
+                    usuario, endpoint, empresaID);
             }
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: un aviso que no salió queda en el log de errores y en el de notificaciones,
+        /// con el título del aviso para saber de qué error 500 era (el detalle está en el log de errores con la misma referencia).
+        /// </summary>
+        private static void RegistrarFalloDeNotificacion(IApiLogger apiLogger, string titulo, string motivo,
+                                                         string usuario, string endpoint, int empresaID, int codigo = 0)
+        {
+            apiLogger.LoguearSucesosAPI("Falló la notificación remota: " + motivo, tTiposDeError.tError,
+                usuario, endpoint, empresaID, 0, codigoErrorInterno: codigo != 0 ? codigo : 200);
+            apiLogger.LoguearNotificacionRemota(false, titulo + " | " + motivo, usuario, endpoint, empresaID, codigo);
         }
 
         private static readonly Lazy<string?> RutaSecrets = new(() =>
