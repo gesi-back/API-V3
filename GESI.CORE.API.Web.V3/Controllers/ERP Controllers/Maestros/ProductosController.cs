@@ -277,7 +277,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// <param name="codigos">Codigos de producto separados por coma</param>
         /// <param name="pageNumber">Numero de pagina</param>
         /// <param name="pageSize">Cantidad de elementos por pagina</param>
-        /// <param name="fechamodificaciones">Devuelve los productos con precios modificados desde esta fecha (en lugar de codigos)</param>
+        /// <param name="fechamodificaciones">Devuelve los productos con precios o costos modificados desde esta fecha (en lugar de codigos). Un cambio de costo se refleja en los precios de venta</param>
         [HttpGet("GetPrecios")]
         public ActionResult<cResponsePrecios> GetPrecios(string codigos = "",
                                                          int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,

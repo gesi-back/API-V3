@@ -30,6 +30,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
         IHistorialDePreciosBLL historialDePreciosBLL,
         ICanalesDeVentaBLL canalesDeVentaBLL,
         IUtilidadesBLL utilidadesBLL,
+        ICostosHistoricosBLL costosHistoricosBLL,
         IAPIHelper apiHelper,
         IApiSessionManager sesion,
         IApiLogger apiLogger) : ServicioBase(apiHelper, sesion, apiLogger), IPreciosServicio
@@ -67,17 +68,26 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                                                                     ((int)LogCambios.tPreciosProductos).ToString(),
                                                                                                                     oFecha) ?? new();
 
-                    // Si el Core devuelve null en alguna de las dos consultas se toma como lista vacía (antes daba error 500)
+                    // NUEVO respecto de la V2: también los productos con cambios de costo en el log (el cambio de costo
+                    // replica en los precios de venta). Si el Core devuelve null se toma como lista vacía (antes daba error 500)
                     lstCodigosModificados.AddRange(utilidadesBLL.GetRegistrosModificadosDesdeFecha(Sesion.EmpresaID,
                                                                                                                     ((int)LogCambios.tCostosProductos).ToString(),
                                                                                                                     oFecha) ?? new());
 
-                    if (lstCodigosModificados == null || lstCodigosModificados.Count == 0)
-                        throw new cDatosNoEncontradosException("No se encontraron productos modificados desde fecha");
+                    // NUEVO respecto de la V2: el log de costos no siempre registra todos los cambios, así que se suman
+                    // los productos con cambios en el historial de costos. Solo devuelve códigos, no importes, por eso
+                    // no exige permiso para ver costos
+                    List<string> lstCodigosHistorialDeCostos = costosHistoricosBLL.GetProductosConCambios(oFecha) ?? new();
 
-                    // NUEVO respecto de la V2: sin códigos repetidos (un producto puede estar varias veces en el log
-                    // de precios y en el de costos, y salía repetido en la respuesta)
-                    lstCodigos = lstCodigosModificados.Select(x => x.Item2).Distinct().ToList();
+                    // NUEVO respecto de la V2: sin códigos repetidos (un producto puede estar en el log de precios,
+                    // en el de costos y en el historial de costos, y salía repetido en la respuesta)
+                    lstCodigos = lstCodigosModificados.Select(x => x.Item2)
+                                                      .Concat(lstCodigosHistorialDeCostos)
+                                                      .Distinct()
+                                                      .ToList();
+
+                    if (lstCodigos.Count == 0)
+                        throw new cDatosNoEncontradosException("No se encontraron productos modificados desde fecha");
                 }
 
                 string codigosAObtenerPrecio = string.Join(",", lstCodigos);
