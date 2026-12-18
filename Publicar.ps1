@@ -40,7 +40,8 @@ Write-Host "== Publicación de la API GESI V3 ==" -ForegroundColor Cyan
 # ---------------------------------------------------------------- 1. Git
 Push-Location $raiz
 try {
-    $cambios = @(git status --porcelain | Where-Object { $_ -notmatch 'App\.config"?$' })
+    # No cuentan: el App.config local (no va en el zip) ni los .md (documentación, no se compilan)
+    $cambios = @(git status --porcelain | Where-Object { $_ -notmatch 'App\.config"?$' -and $_ -notmatch '\.md"?$' })
     $commit  = (git rev-parse --short HEAD).Trim()
     $rama    = (git rev-parse --abbrev-ref HEAD).Trim()
 }
@@ -49,13 +50,14 @@ finally {
 }
 
 if ($cambios.Count -gt 0) {
-    Write-Host "Hay cambios sin commitear:" -ForegroundColor Yellow
-    $cambios | ForEach-Object { Write-Host "    $_" }
-
     if (-not $PermitirCambiosSinCommit) {
-        Write-Host "El zip se armaría con código que no está en git. Commitealos o usá -PermitirCambiosSinCommit." -ForegroundColor Yellow
+        Write-Host "Hay cambios sin commitear:" -ForegroundColor Red
+        $cambios | ForEach-Object { Write-Host "    $_" }
+        Write-Host "NO SE GENERÓ LA RELEASE: el zip se armaría con código que no está en git. Commitealos o usá -PermitirCambiosSinCommit." -ForegroundColor Red
         exit 1
     }
+    Write-Host "Hay cambios sin commitear:" -ForegroundColor Yellow
+    $cambios | ForEach-Object { Write-Host "    $_" }
     Write-Host "Se continúa igual (-PermitirCambiosSinCommit): queda indicado en el LEEME." -ForegroundColor Yellow
 }
 
@@ -67,7 +69,7 @@ try {
     Write-Host "Compilando y publicando en Release..."
     dotnet publish $proyecto -c Release -o $salidaPublish -nologo -v q
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "Falló el dotnet publish." -ForegroundColor Red
+        Write-Host "NO SE GENERÓ LA RELEASE: falló el dotnet publish (ver los errores de compilación de arriba)." -ForegroundColor Red
         exit 1
     }
 
@@ -103,7 +105,7 @@ try {
         '${1}${2}${3}// "RutaSecrets": "D:\\GESI\\GESISecrets.dat"   (opcional: sin esta clave se usa %LOCALAPPDATA%\GESI\GESISecrets.dat del usuario del pool)')
 
     if (-not $appsettings.Contains("__GENERAR_EN_INSTALACION__") -or $appsettings -match '(?m)^[ \t]*"RutaSecrets"') {
-        Write-Host "No se pudo limpiar el appsettings.json (SigningKey / RutaSecrets). Revisar el formato del archivo." -ForegroundColor Red
+        Write-Host "NO SE GENERÓ LA RELEASE: no se pudo limpiar el appsettings.json (SigningKey / RutaSecrets). Revisar el formato del archivo." -ForegroundColor Red
         exit 1
     }
     [IO.File]::WriteAllText((Join-Path $carpetaConfig "appsettings.json"), $appsettings, (New-Object System.Text.UTF8Encoding $false))
@@ -185,7 +187,13 @@ Ejecutar el Instalar.ps1 del zip de la versión anterior, o descomprimir el back
     # ------------------------------------------------------------ 4. Zip
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $rutaZip = Join-Path $releases "$nombre.zip"
-    if (Test-Path $rutaZip) { Remove-Item $rutaZip -Force }
+    if (Test-Path $rutaZip) {
+        try { Remove-Item $rutaZip -Force }
+        catch {
+            Write-Host "NO SE GENERÓ LA RELEASE: no se pudo reemplazar $rutaZip (¿está abierto en otro programa?)." -ForegroundColor Red
+            exit 1
+        }
+    }
     [IO.Compression.ZipFile]::CreateFromDirectory($armado, $rutaZip, [IO.Compression.CompressionLevel]::Optimal, $false)
     Copy-Item (Join-Path $armado "LEEME.txt") (Join-Path $releases "$nombre.txt") -Force
 
