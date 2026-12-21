@@ -42,6 +42,10 @@ namespace GESI.CORE.API.Web.V3.Controllers
         private static cResponseHealth? UltimoResultado;
         private static DateTime FechaUltimoResultado;
 
+        // Último servidor/base informado en el log al conectar bien: se vuelve a loguear solo si cambia,
+        // para no llenar el log con una línea por cada consulta de Dependencias
+        private static string? UltimoDestinoLogueado;
+
         /// <summary>
         /// Indica si la API está funcionando (no consulta la base de datos)
         /// </summary>
@@ -128,12 +132,14 @@ namespace GESI.CORE.API.Web.V3.Controllers
         }
 
         /// <summary>
-        /// Abre una conexión con la misma cadena de conexión que usa el Core y ejecuta SELECT 1
+        /// Abre una conexión con la misma cadena de conexión que usa el Core y ejecuta SELECT 1.
+        /// El servidor y la base van solo al log (nunca a la respuesta, que es anónima).
         /// </summary>
         private async Task<cVerificacionHealth> VerificarSqlServer()
         {
             cVerificacionHealth verificacion = new cVerificacionHealth { nombre = "SqlServer" };
             Stopwatch reloj = Stopwatch.StartNew();
+            string destino = "";
 
             try
             {
@@ -141,17 +147,35 @@ namespace GESI.CORE.API.Web.V3.Controllers
                 cadena.ConnectTimeout = SegundosMaximoSql;
                 cadena.Pooling = false;   // conexión nueva: así se prueba de verdad el acceso al servidor
 
+                // Lo que dice la cadena de conexión (sirve aunque la conexión falle)
+                destino = " Servidor: " + cadena.DataSource + ", base: " + cadena.InitialCatalog + ".";
+
                 using CancellationTokenSource limite = new CancellationTokenSource(TimeSpan.FromSeconds(SegundosMaximoSql * 2));
                 await using SqlConnection cnn = new SqlConnection(cadena.ConnectionString);
                 await cnn.OpenAsync(limite.Token);
 
-                await using SqlCommand cmd = new SqlCommand("SELECT 1", cnn);
+                await using SqlCommand cmd = new SqlCommand("SELECT @@SERVERNAME", cnn);
                 cmd.CommandTimeout = SegundosMaximoSql;
-                await cmd.ExecuteScalarAsync(limite.Token);
+                object? nombreServidor = await cmd.ExecuteScalarAsync(limite.Token);
+
+                // Lo que respondió SQL Server: el nombre real de la instancia (resuelve alias, IP, "." o localhost)
+                destino += " Instancia que respondió: " + (nombreServidor is DBNull or null ? "(sin nombre)" : nombreServidor) +
+                           ", base: " + cnn.Database + ".";
+
+                bool loguear;
+                lock (Bloqueo)
+                {
+                    loguear = destino != UltimoDestinoLogueado;
+                    UltimoDestinoLogueado = destino;
+                }
+
+                if (loguear)
+                    apiLogger.LoguearSucesosAPI("Health SqlServer: conexión OK." + destino,
+                                                tTiposDeError.tInformativo, "", Ruta + "/Dependencias", 0, 0);
             }
             catch (Exception ex)
             {
-                RegistrarFalla(verificacion, "No se pudo conectar con SQL Server.", ex);
+                RegistrarFalla(verificacion, "No se pudo conectar con SQL Server.", ex, destino);
             }
 
             verificacion.duracionMs = reloj.ElapsedMilliseconds;
@@ -208,12 +232,18 @@ namespace GESI.CORE.API.Web.V3.Controllers
             return verificacion;
         }
 
-        private void RegistrarFalla(cVerificacionHealth verificacion, string mensaje, Exception ex)
+        private void RegistrarFalla(cVerificacionHealth verificacion, string mensaje, Exception ex, string detalleLog = "")
         {
             verificacion.estado = "ERROR";
-            verificacion.mensaje = mensaje;
+            verificacion.mensaje = mensaje;   // va a la respuesta: sin datos de la instalación
 
-            apiLogger.LoguearSucesosAPI("Health " + verificacion.nombre + ": " + mensaje + " " + ex.GetType().Name + ": " + ex.Message,
+            if (verificacion.nombre == "SqlServer")
+            {
+                // Tras una falla, la próxima conexión buena se vuelve a loguear con su servidor
+                lock (Bloqueo) { UltimoDestinoLogueado = null; }
+            }
+
+            apiLogger.LoguearSucesosAPI("Health " + verificacion.nombre + ": " + mensaje + detalleLog + " " + ex.GetType().Name + ": " + ex.Message,
                                         tTiposDeError.tError, "", Ruta + "/Dependencias", 0, 0);
         }
     }
