@@ -2,22 +2,20 @@
 
 | # | Cliente | Pendiente | Estado |
 |---|---|---|---|
-| 1 | Ricart | Modificar stocks máximos y mínimos por producto y depósito desde la API | Pendiente |
+| 1 | Ricart | Modificar stocks máximos y mínimos por producto y depósito desde la API | Hecho, falta probar con datos reales |
 | 2 | Ricart | Dar de alta artículos nuevos y modificar los existentes desde la API | Pendiente (a confirmar con Ricart: los endpoints ya existen) |
 
 ## 1. Ricart: stocks máximos y mínimos por producto y depósito
 
-- En el Core, los mínimos y máximos por depósito están en `cDefinicionesXAlmacen` (`MinimoU1`, `MinimoU2`,
-  `MaximoU1`, `MaximoU2`) dentro de `cProducto.DefinicionesXAlmacen`.
-- Hoy solo se leen: `api/Maestros/Productos/GetList` y `GetItem` las devuelven con `definicionesporalmacen=S`.
-  El Core no tiene un método para grabarlas (`ProductosDAL` solo las lee).
+- Core: `ProductosBLL.SaveDefinicionesXAlmacen` (alta o reemplazo de la definición, réplica en otras empresas,
+  auditoría, máximo 50 por llamada). SP `usp_erp_ProductosYAlmacenes_Save`.
+- API: `PUT api/Maestros/Productos/DefinicionesPorAlmacen/Update`, con una lista de `cDefinicionesXAlmacen`
+  (producto, almacén, mínimos y máximos en unidad 1 y 2, sección y ubicación). Devuelve un resultado por definición.
+- Para consultarlas: `GetList` / `GetItem` con `definicionesporalmacen=S`.
 - Falta:
-  - [ ] Core: método (BLL + DAL + SP) para grabar mínimos y máximos por producto y depósito.
-  - [ ] API: endpoint para actualizarlos (por ejemplo `PUT api/Maestros/Productos/DefinicionesPorAlmacen/Update`,
-        con una lista de producto + depósito + mínimos y máximos).
-  - [ ] Definir con Ricart: unidad 1, unidad 2 o ambas; qué pasa si el depósito no tiene definición
-        (alta o error); máximo de ítems por llamada.
-
+  - [ ] Probar el endpoint con datos reales en una base de prueba (alta, modificación, rechazos).
+  - [ ] Pasarle a Ricart la documentación de Swagger. Ojo: se reemplazan todos los campos de la definición
+        (un mínimo o máximo que no se envía queda vacío).
 ## 2. Ricart: alta y modificación de artículos
 
 - Ya existen en la API:

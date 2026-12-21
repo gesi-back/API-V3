@@ -115,6 +115,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
 
         List<dActualizacionCostoProductoProveedorResponse> ActualizacionCostosPorProveedor(List<cActualizacionCosto>? lstCostos, bool blnAgregarFaltantes);
 
+        List<dDefinicionXAlmacenResponse> SaveDefinicionesXAlmacen(List<cDefinicionesXAlmacen>? lstDefiniciones);
+
         List<cResponseProductosSave> SavePartial(List<GESI.ERP.Core.V3.BO.cProducto>? lstProductos);
     }
 
@@ -1771,6 +1773,38 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
 
 
             return oRespuesta;
+        }
+
+        /// <summary>
+        /// NUEVO respecto de la V2: graba las definiciones de productos por almacén (mínimos, máximos, sección y ubicación).
+        /// Las validaciones, la réplica en otras empresas y la auditoría las hace el Core; devuelve un resultado por definición.
+        /// </summary>
+        public List<dDefinicionXAlmacenResponse> SaveDefinicionesXAlmacen(List<cDefinicionesXAlmacen>? lstDefiniciones)
+        {
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            // Se controla acá además de en el Core: el Core avisa con excepciones que la API devolvería como 500
+            if (lstDefiniciones == null || lstDefiniciones.Count == 0)
+                throw new cCodigoNoDetalladoException("No se informaron definiciones por almacén a grabar");   // → 400
+
+            if (lstDefiniciones.Count > 50)
+                throw new cCodigoNoDetalladoException("Se permite un maximo de 50 definiciones por almacén por llamada");   // → 400
+
+            List<dDefinicionXAlmacenResponse> lstRespuesta = productosBLL.SaveDefinicionesXAlmacen(lstDefiniciones) ?? new();
+
+            foreach (dDefinicionXAlmacenResponse oResultado in lstRespuesta)
+            {
+                apiLogger.LoguearSucesosAPI($"Definición por almacén producto {oResultado.ProductoID} almacén {oResultado.AlmacenID} " +
+                                            $"(ítem {oResultado.itemID}) grabada: {oResultado.success} message: {oResultado.message}",
+                    oResultado.success ? tTiposDeError.tInformativo : tTiposDeError.tError,
+                    sesion?.Usuario ?? "",
+                    Endpoint.Maestros.Productos("DefinicionesPorAlmacen/Update"),
+                    sesion?.EmpresaID ?? 0,
+                    sesion?.SucursalID ?? 0,
+                    TiempoEjecucion: stopwatch.Elapsed.ToString(@"hh\:mm\:ss\.ff"));
+            }
+
+            return lstRespuesta;
         }
 
 

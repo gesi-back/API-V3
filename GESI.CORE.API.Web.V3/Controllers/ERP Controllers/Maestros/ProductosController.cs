@@ -390,6 +390,43 @@ namespace GESI.CORE.API.Web.V3.Controllers
             => ResponderLista(() => productoServicio.ActualizacionCostosPorProveedor(costos, agregarfaltantes),
                               error => new dActualizacionCostoProductoProveedorResponse { message = error.message });
 
+        /// <summary>
+        /// Graba las definiciones de productos por almacén: stock mínimo y máximo, sección y ubicación (máximo 50 por llamada)
+        /// </summary>
+        /// <remarks>
+        /// NUEVO respecto de la V2. Si la definición del producto en el almacén no existe se crea; si existe se reemplazan **todos** sus campos
+        /// (un mínimo o máximo que no se envía queda vacío). Para ver las definiciones actuales: GetList o GetItem con `definicionesporalmacen=S`.
+        ///
+        /// | Campo | Descripción |
+        /// |---|---|
+        /// | productoID | Código de producto (obligatorio, hasta 14 caracteres) |
+        /// | almacenID | Código de almacén (obligatorio) |
+        /// | minimoU1 / maximoU1 | Stock mínimo y máximo en la unidad 1. Opcionales; no negativos y el mínimo no puede superar al máximo. Vacío (null) = sin definir |
+        /// | minimoU2 / maximoU2 | Ídem en la unidad 2 |
+        /// | seccionID | Sección del almacén (opcional, 0 = sin sección). Debe pertenecer al almacén |
+        /// | comentarioUbicacion | Ubicación del producto en el almacén (opcional, hasta 40 caracteres) |
+        /// | empresaID | No se informa: se toma la empresa de la sesión |
+        ///
+        /// Si la empresa es la principal para los productos, cada definición se replica en las demás empresas; si el producto, el almacén
+        /// o la sección no existen en alguna de ellas, esa definición no se graba en ninguna.
+        ///
+        /// Requiere permiso de modificación de productos. Se graban las definiciones válidas y se informan los errores de las demás:
+        /// la respuesta trae un resultado por definición, con `itemID` (posición en la lista enviada, desde 1), `success` y `message`
+        /// (el motivo del rechazo, o las empresas en las que se replicó).
+        ///
+        /// Ejemplo:
+        ///
+        ///     [
+        ///       { "productoID": "004038", "almacenID": 1, "minimoU1": 10, "maximoU1": 100, "seccionID": 0, "comentarioUbicacion": "Estante A3" },
+        ///       { "productoID": "004039", "almacenID": 2, "minimoU1": 5, "maximoU1": 50 }
+        ///     ]
+        /// </remarks>
+        /// <param name="definiciones">Definiciones por almacén a grabar</param>
+        [HttpPut("DefinicionesPorAlmacen/Update")]
+        public ActionResult<List<dDefinicionXAlmacenResponse>> UpdateDefinicionesPorAlmacen([FromBody] List<GESI.ERP.Core.V3.BO.cDefinicionesXAlmacen>? definiciones)
+            => ResponderLista(() => productoServicio.SaveDefinicionesXAlmacen(definiciones),
+                              error => new dDefinicionXAlmacenResponse { success = false, message = error.message });
+
 
         /// <summary>
         /// Crea productos en el ERP (máximo 10 por llamada).
