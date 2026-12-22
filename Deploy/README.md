@@ -114,7 +114,7 @@ El script copia los archivos, pero **no crea el sitio en IIS**. La primera vez:
 Desde la versión con links firmados, `Getpdf` ya **no devuelve la URL pública** del servidor web de PDFs (`FTPPDFs → Dominio`).
 Devuelve un link a la propia API (`api/Pdf/Descargar`), firmado y con vencimiento, y la API baja el PDF del FTP.
 
-- **Vencimiento:** `appsettings.json` → `Api:VencimientoLinksPDFMinutos` (60 por defecto).
+- **Vencimiento:** `appsettings.json` → `Api:VencimientoLinksPDFMinutos` (60 por defecto; con `0` los links no vencen y solo dejan de valer si se cambia la `SigningKey`).
 - **API detrás de un proxy:** si la dirección con la que llega el pedido a IIS no es la pública, indicarla en
   `appsettings.json` → `Api:UrlPublica` (ej. `https://api.cliente.com/API`). Si no, se usa la del pedido.
 - **Clave de la firma:** sale de la `SigningKey`. Si se cambia, dejan de valer todos los links emitidos (y los tokens).

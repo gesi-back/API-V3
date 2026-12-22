@@ -13,7 +13,7 @@ namespace GESI.CORE.API.BLL.V3
         public int? EmpresaPorDefecto { get; set; }
         public int? SucursalPorDefecto { get; set; }
 
-        /// <summary>NUEVO respecto de la V2: minutos de vigencia de los links de descarga de PDF (Getpdf).</summary>
+        /// <summary>NUEVO respecto de la V2: minutos de vigencia de los links de descarga de PDF (Getpdf). 0 = sin vencimiento.</summary>
         public int VencimientoLinksPDFMinutos { get; set; } = 60;
 
         /// <summary>

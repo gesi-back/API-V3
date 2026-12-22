@@ -21,11 +21,11 @@ namespace GESI.CORE.API.Web.V3.Controllers
     {
         /// <summary>
         /// Devuelve el PDF de un comprobante. El link lo arma Getpdf y vence a los 60 minutos
-        /// (configurable en appsettings.json → Api:VencimientoLinksPDFMinutos).
+        /// (configurable en appsettings.json → Api:VencimientoLinksPDFMinutos; con 0 no vence).
         /// </summary>
         /// <param name="e">Empresa</param>
         /// <param name="a">Nombre del archivo</param>
-        /// <param name="v">Vencimiento (segundos Unix)</param>
+        /// <param name="v">Vencimiento (segundos Unix; 0 = sin vencimiento)</param>
         /// <param name="f">Firma</param>
         [HttpGet("Descargar")]
         [ApiExplorerSettings(IgnoreApi = true)]   // no se muestra en Swagger: se usa solo con los links de Getpdf

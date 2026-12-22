@@ -11,6 +11,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
     ///   {urlAPI}/api/Pdf/Descargar?e={empresaID}&amp;a={archivo}&amp;v={vencimiento}&amp;f={firma}
     /// La firma es un HMAC-SHA256 de "e|a|v": sin la clave no se puede armar ni modificar un link.
     /// Cada pedido genera un link nuevo; los anteriores siguen valiendo hasta su propio vencimiento.
+    /// Con Api:VencimientoLinksPDFMinutos = 0 los links no vencen (v=0). El 0 también va firmado:
+    /// no se puede sacar el vencimiento de un link que lo tiene.
     ///
     /// La clave se deriva de la SigningKey de los JWT (appsettings.json): si se cambia, dejan de valer
     /// todos los links emitidos (y los tokens).
@@ -20,7 +22,7 @@ namespace GESI.CORE.API.BLL.V3.CORE
         public const string RutaDescarga = "/api/Pdf/Descargar";
 
         private static byte[] clave = [];
-        private static int minutosDeVigencia = 60;
+        private static int minutosDeVigencia = 60;   // 0 = sin vencimiento
         private static string urlPublica = "";
 
         /// <summary>Se llama una vez al arrancar la API (Program.cs).</summary>
@@ -30,7 +32,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(signingKey));
             clave = hmac.ComputeHash(Encoding.UTF8.GetBytes("GESI-API-LinksPDF-v1"));
 
-            minutosDeVigencia = minutos > 0 ? minutos : 60;
+            // 0 = los links no vencen; un valor negativo vuelve a los 60 minutos por defecto
+            minutosDeVigencia = minutos >= 0 ? minutos : 60;
             urlPublica = (urlPublicaAPI ?? "").Trim().TrimEnd('/');
         }
 
@@ -43,7 +46,8 @@ namespace GESI.CORE.API.BLL.V3.CORE
             if (clave.Length == 0)
                 throw new InvalidOperationException("Los links de PDF no están configurados (LinksPDF.Configurar).");
 
-            long vence = DateTimeOffset.UtcNow.AddMinutes(minutosDeVigencia).ToUnixTimeSeconds();
+            // v=0 → sin vencimiento
+            long vence = minutosDeVigencia == 0 ? 0 : DateTimeOffset.UtcNow.AddMinutes(minutosDeVigencia).ToUnixTimeSeconds();
             string baseUrl = urlPublica != "" ? urlPublica : urlAPI.TrimEnd('/');
 
             return baseUrl + RutaDescarga +
@@ -68,8 +72,9 @@ namespace GESI.CORE.API.BLL.V3.CORE
             if (!CryptographicOperations.FixedTimeEquals(esperada, recibida))
                 return Validacion.FirmaInvalida;
 
-            // La firma se valida primero: un vencimiento modificado ya da firma inválida
-            if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > vence)
+            // La firma se valida primero: un vencimiento modificado ya da firma inválida.
+            // v=0 es un link emitido sin vencimiento (Api:VencimientoLinksPDFMinutos = 0)
+            if (vence != 0 && DateTimeOffset.UtcNow.ToUnixTimeSeconds() > vence)
                 return Validacion.Vencido;
 
             return Validacion.Valido;
