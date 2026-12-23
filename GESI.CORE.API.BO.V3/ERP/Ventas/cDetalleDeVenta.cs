@@ -89,6 +89,9 @@ namespace GESI.CORE.API.BO.V3.ERP.Ventas
             AlicuotaIDQueYaEstaba = cItem.AlicuotaIDQueYaEstaba;
             CampoExtra = cItem.CampoExtra;
             CampoExtra2 = cItem.CampoExtra2;
+            DescripcionItem = cItem.DescripcionItem;
+            DescripcionU1 = cItem.DescripcionU1;
+            DescripcionU2 = cItem.DescripcionU2;
         }
 
 
