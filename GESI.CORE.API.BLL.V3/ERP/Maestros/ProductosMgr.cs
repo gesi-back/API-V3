@@ -55,7 +55,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                             string parametros = "",
                                                                             string incluirLotesDelProducto = "N",
                                                                             string codigos = "",
-                                                                            string? estado = null);
+                                                                            string? estado = null,
+                                                                            string? almacenes = null);
 
         cResponseProductos GetSearchResults(string expresion = "",
                                                                                     int pageNumber = (int)pPaginacionValoresPredeterminados.pPageNumber,
@@ -187,7 +188,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                             string parametros = "",
                                                                             string incluirLotesDelProducto = "N",
                                                                             string codigos = "",
-                                                                            string? estado = null)
+                                                                            string? estado = null,
+                                                                            string? almacenes = null)
         {
 
             // Parámetros S/N/P/T sin distinguir mayúsculas
@@ -211,7 +213,14 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
             incluirLotesDelProducto = Flag(incluirLotesDelProducto);
 
             string strQueEstabaHaciendo = "";
+            int[]? intAlmacenes = null;
 
+            if(almacenes?.Length > 0)
+                intAlmacenes = string.IsNullOrWhiteSpace(almacenes)
+                ? Array.Empty<int>()
+                : almacenes.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(int.Parse)
+                .ToArray();
 
             cResponseProductos oRespuesta = new cResponseProductos();
             List<string>? lstCodigosProducto = new List<string>();
@@ -316,7 +325,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                                     sesion.CategoriasIDs ?? "",
                                                                                     imagenes,
                                                                                     stock,
-                                                                                    null,
+                                                                                    intAlmacenes,
                                                                                     strDevolverAplicaciones: aplicaciones,
                                                                                     strDevolverCodigosAdicionales: codigosadicionales,
                                                                                     strDevolverDefinicionesPorAlmacen: definicionesporalmacen,
@@ -464,7 +473,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                                                                                      estado,
                                                                                      sesion.CategoriasIDs ?? "",
                                                                                      imagenes,
-                                                                                     stock, null,
+                                                                                     stock, intAlmacenes,
                                                                                      strDevolverAplicaciones: aplicaciones,
                                                                                      strDevolverCodigosAdicionales: codigosadicionales,
                                                                                      strDevolverDefinicionesPorAlmacen: definicionesporalmacen,
