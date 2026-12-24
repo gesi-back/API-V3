@@ -24,7 +24,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                                               string blIncluirDetalleImpuestos = "N",
                                               string blIncluirRelacionesItems = "N",
                                               string blIncluirDetalleDeMedioDePago = "N",
-                                              string blincluirDetalleDeVencimientos = "N");
+                                              string blincluirDetalleDeVencimientos = "N",
+                                              string blIncluirDatosDeItems = "N");
 
         cResponseMovimientoDeClientes GetList(dParametrosConsultaDeComprobantesDatosDeLaOperacion? datosOperacion,
                                               dParametrosConsultaDeComprobantesDatosDelCliente? datosCliente,
@@ -87,7 +88,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                                                      string blIncluirDetalleImpuestos = "N",
                                                      string blIncluirRelacionesItems = "N",
                                                      string blIncluirDetalleDeMedioDePago = "N",
-                                                     string blincluirDetalleDeVencimientos = "N")
+                                                     string blincluirDetalleDeVencimientos = "N",
+                                                     string blIncluirDatosDeItems = "N")
         {
             Stopwatch stopwatch = Stopwatch.StartNew();
             cResponseMovimientoDeClientes oResponse = new cResponseMovimientoDeClientes();
@@ -105,12 +107,17 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                 // Igual que la V2: todas las claves se buscan en la empresa de la sesión
                 lstClaves.ForEach(comprobante => comprobante.EmpresaID = Sesion.EmpresaID);
 
+                // NUEVO respecto de la V2: incluirDatosDeItems=S agrega en cada ítem los datos de su producto (rubros, filtros,
+                // unidades) o de su referencia contable. Los datos van dentro del detalle, así que también lo trae.
+                bool blnDatosDeItems = blIncluirDatosDeItems?.ToUpper() == "S";
+
                 List<cComprobanteVenta>? lstComprobantes = comprobanteDeVentaBLL.GetItemsByIDs(lstClaves,
-                                                                                              blIncluirDetalleDeVenta == "S",
+                                                                                              blIncluirDetalleDeVenta == "S" || blnDatosDeItems,
                                                                                               blIncluirDetalleImpuestos == "S",
                                                                                               blIncluirRelacionesItems == "S",
                                                                                               blIncluirDetalleDeMedioDePago == "S",
-                                                                                              blincluirDetalleDeVencimientos == "S");
+                                                                                              blincluirDetalleDeVencimientos == "S",
+                                                                                              blnDatosDeItems);
 
                 if (lstComprobantes == null || lstComprobantes.Count == 0)
                     throw new cDatosNoEncontradosException();

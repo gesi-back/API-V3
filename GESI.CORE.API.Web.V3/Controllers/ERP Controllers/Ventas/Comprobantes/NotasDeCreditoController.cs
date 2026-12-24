@@ -33,6 +33,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         [HttpPost("GetItem")]
         public ActionResult<cResponseMovimientoDeClientes> GetItem([FromBody] List<dClaveComprobanteDeVenta>? claves,
                                                                    string incluirDetalleDeVenta = "N",
+                                                                   string incluirDatosDeItems = "N",
                                                                    string incluirDetalleDeImpuesto = "N",
                                                                    string incluirRelacionesItems = "N",
                                                                    string incluirDetalleDeMedioDePago = "N",
@@ -43,6 +44,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
                                                                 pageNumber: pageNumber,
                                                                 pageSize: pageSize,
                                                                 blIncluirDetalleDeVenta: incluirDetalleDeVenta,
+                                                                blIncluirDatosDeItems: incluirDatosDeItems,
                                                                 blIncluirDetalleImpuestos: incluirDetalleDeImpuesto,
                                                                 blIncluirRelacionesItems: incluirRelacionesItems,
                                                                 blIncluirDetalleDeMedioDePago: incluirDetalleDeMedioDePago));

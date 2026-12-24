@@ -26,6 +26,7 @@ namespace GESI.CORE.API.Web.V3.Swagger
             ["incluirMediosDePago"] = "Incluye los medios de pago del comprobante.",
             ["incluirDetalleDeMedioDePago"] = "Incluye los medios de pago del comprobante.",
             ["incluirPagosProveedores"] = "Incluye los pagos a proveedores relacionados con el comprobante.",
+            ["incluirDatosDeItems"] = "Incluye en cada ítem del detalle los datos de su producto (descripción, unidades, rubros y filtros) o de su referencia contable. Trae el detalle aunque no se pida incluirDetalleDeVenta.",
             ["incluirVencimientos"] = "Incluye los vencimientos del comprobante.",
             ["incluirDetalleDeVencimientos"] = "Incluye los vencimientos del comprobante.",
             ["incluirDetalleDeAplicacion"] = "Incluye el detalle de las aplicaciones del comprobante.",
