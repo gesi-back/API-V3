@@ -7,6 +7,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
     public interface ICategoriasComisionServicio
     {
         cResponseCategoriasComision GetList(int pageNumber, int pageSize);
+
+        cResponseCategoriasComisionXVendedor GetListPorVendedor(int vendedorID, int canalDeVentaID, int pageNumber, int pageSize);
     }
 
     /// <summary>
@@ -27,5 +29,21 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                        nombreLog: "Categorias Comision GetList",
                        mensajeNoEncontrado: "No se encontraron categorias de comision",
                        asignarItems: (r, items) => r.categoriasComision = items);
+
+        /// <summary>
+        /// NUEVO respecto de la V2: categorias de comision por vendedor y canal de venta.
+        /// El Core devuelve todas las de la empresa; los filtros (0 = todos) se aplican acá.
+        /// </summary>
+        public cResponseCategoriasComisionXVendedor GetListPorVendedor(int vendedorID, int canalDeVentaID, int pageNumber, int pageSize)
+            => Paginar(new cResponseCategoriasComisionXVendedor(),
+                       () => categoriaComisionBLL.GetListCategoriaComisionXVendedor()?
+                                                 .Where(x => (vendedorID == 0 || x.VendedorID == vendedorID) &&
+                                                             (canalDeVentaID == 0 || x.CanalDeVentaID == canalDeVentaID))
+                                                 .ToList(),
+                       pageNumber, pageSize,
+                       endpoint: Endpoint.Maestros.CategoriasComision("GetListPorVendedor"),
+                       nombreLog: "Categorias Comision GetListPorVendedor VendedorID:" + vendedorID + " CanalDeVentaID:" + canalDeVentaID,
+                       mensajeNoEncontrado: "No se encontraron categorias de comision para el vendedor",
+                       asignarItems: (r, items) => r.categoriasComisionXVendedor = items);
     }
 }
