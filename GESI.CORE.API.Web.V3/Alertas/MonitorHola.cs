@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Options;
+﻿using GESI.CORE.API.BLL.V3;
+using GESI.CORE.API.BLL.V3.CORE;
+using Microsoft.Extensions.Options;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,7 +9,7 @@ using System.Text.Json.Serialization;
 
 namespace GESI.CORE.API.Web.V3.Alertas
 {
-    // <summary>Sección "MonitorHola" de appsettings.</summary>
+    /// <summary>Sección "MonitorHola" de appsettings.</summary>
     public sealed class MonitorHolaOptions
     {
         /// <summary>false = no manda nada. Se puede cambiar sin reiniciar la API.</summary>
@@ -30,14 +32,18 @@ namespace GESI.CORE.API.Web.V3.Alertas
     /// Da de alta esta instancia en el monitor del Worker (POST /hola) y la mantiene al día.
     /// Totalmente aislado: nunca lanza excepciones hacia afuera, no bloquea el arranque ni el apagado,
     /// y si el Worker no está disponible reintenta en segundo plano sin afectar a la API.
+    /// Además del ILogger (Visor de eventos), deja registro en los logs de la API con el endpoint "MonitorHola":
+    /// fallas y rechazos en logs\errors (como máximo uno cada 6 h), registro exitoso y configuración en logs\info.
     /// </summary>
     public sealed class MonitorHola(
         IHttpClientFactory httpFactory,
         IOptionsMonitor<MonitorHolaOptions> options,
         IConfiguration configuration,
+        IServiceScopeFactory scopeFactory,
         ILogger<MonitorHola> log) : BackgroundService
     {
         public const string HttpClientName = "MonitorHola";
+        const string EndpointLog = "MonitorHola";
 
         static readonly TimeSpan EsperaInicial = TimeSpan.FromSeconds(30);
         static readonly TimeSpan Refresco = TimeSpan.FromHours(6);            // con éxito, o rechazos que no se arreglan reintentando
@@ -83,7 +89,11 @@ namespace GESI.CORE.API.Web.V3.Alertas
             {
                 // Último resguardo: nada de este servicio puede llegar a detener la API.
                 if (!ct.IsCancellationRequested)
+                {
                     log.LogError(e, "MonitorHola se detuvo por un error inesperado. La API sigue funcionando normalmente.");
+                    Registrar(tTiposDeError.tError, $"MonitorHola se detuvo por un error inesperado ({e.GetType().Name}: {e.Message}). " +
+                                                    "No se vuelve a enviar el hola hasta reiniciar la API; la API sigue funcionando normalmente.");
+                }
             }
         }
 
@@ -147,7 +157,12 @@ namespace GESI.CORE.API.Web.V3.Alertas
             if (status is 200 or 201)
             {
                 if (!registrada || fallasSeguidas > 0)
+                {
                     log.LogInformation("MonitorHola: instancia registrada en el monitor (HTTP {Status}) {Respuesta}", status, respuesta);
+                    Registrar(tTiposDeError.tInformativo,
+                              (fallasSeguidas > 0 ? "MonitorHola: se recuperó y registró la instancia en el monitor" : "MonitorHola: instancia registrada en el monitor") +
+                              $" ({baseUrl}) {respuesta}".TrimEnd(), status);
+                }
                 registrada = true;
                 fallasSeguidas = 0;
                 ultimoAviso = DateTimeOffset.MinValue;
@@ -160,23 +175,32 @@ namespace GESI.CORE.API.Web.V3.Alertas
             {
                 fallasSeguidas = 0;
                 if (Toca())
+                {
                     log.LogError("MonitorHola: el monitor rechazó el hola (HTTP {Status}) {Respuesta}. " +
                                  "Se vuelve a intentar en {Horas} h.", status, respuesta, Refresco.TotalHours);
+                    Registrar(tTiposDeError.tError, $"MonitorHola: el monitor rechazó el hola ({baseUrl}): {respuesta}. " +
+                                                    $"Hay que corregir la configuración; se vuelve a intentar en {Refresco.TotalHours:0} h.", status);
+                }
                 return Refresco;
             }
 
             // 422 (todavía no ve /api/Health desde internet), 408, 429, 5xx, redirecciones u otros: transitorio.
-            return Fallo($"HTTP {status} {respuesta}");
+            return Fallo($"HTTP {status} {respuesta}", status);
         }
 
         /// <summary>Registra la falla (sin llenar el log) y devuelve la espera hasta el próximo intento.</summary>
-        TimeSpan Fallo(string motivo)
+        TimeSpan Fallo(string motivo, int status = 0)
         {
             fallasSeguidas++;
             var espera = Reintentos[Math.Min(fallasSeguidas, Reintentos.Length) - 1];
             if (Toca())
+            {
                 log.LogWarning("MonitorHola: {Motivo}. Se reintenta en segundo plano (próximo intento en {Min} min). " +
                                "No afecta el funcionamiento de la API.", motivo, espera.TotalMinutes);
+                Registrar(tTiposDeError.tError, $"MonitorHola: {motivo}. Se reintenta en segundo plano (próximo intento en {espera.TotalMinutes:0} min; " +
+                                                "no se vuelve a registrar otra falla por 6 h). No afecta el funcionamiento de la API.",
+                          status > 0 ? status : 200);
+            }
             else
                 log.LogDebug("MonitorHola: {Motivo}. Reintento en {Min} min.", motivo, espera.TotalMinutes);
             return espera;
@@ -195,6 +219,26 @@ namespace GESI.CORE.API.Web.V3.Alertas
             if (ultimoAvisoConfig == mensaje) return;
             ultimoAvisoConfig = mensaje;
             log.LogInformation("{Mensaje}", mensaje);
+            Registrar(tTiposDeError.tInformativo, mensaje);
+        }
+
+        /// <summary>
+        /// Escribe en los logs de la API (logs\info o logs\errors). ApiLogger es scoped y este servicio vive toda la vida
+        /// de la API, por eso se pide en un scope propio. Nunca lanza excepciones.
+        /// codigo 200 en un error = sin código HTTP (el logger lo deja vacío).
+        /// </summary>
+        void Registrar(string tipo, string mensaje, int codigo = 200)
+        {
+            try
+            {
+                using var scope = scopeFactory.CreateScope();
+                scope.ServiceProvider.GetRequiredService<IApiLogger>()
+                     .LoguearSucesosAPI(mensaje, tipo, "", EndpointLog, 0, 0, codigoErrorInterno: codigo);
+            }
+            catch (Exception e)
+            {
+                log.LogDebug(e, "MonitorHola: no se pudo escribir en los logs de la API.");
+            }
         }
 
         static bool EsHttps(string? url) =>
