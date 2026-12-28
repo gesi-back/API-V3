@@ -1,10 +1,10 @@
-using GESI.CORE.API.Web.V3.Handler;
-using GESI.CORE.API.Web.V3.Middleware;
-using GESI.CORE.API.Web.V3.Services;
 using GESI.CORE.API.BLL.V3;
 using GESI.CORE.API.BLL.V3.CORE;
 using GESI.CORE.API.BO.V3.API;
-using Microsoft.AspNetCore.Mvc;
+using GESI.CORE.API.Web.V3.Alertas;
+using GESI.CORE.API.Web.V3.Handler;
+using GESI.CORE.API.Web.V3.Middleware;
+using GESI.CORE.API.Web.V3.Services;
 using GESI.CORE.V3.BLL;
 using GESI.CORE.V3.DAL;
 using GESI.ERP.Compras.V3.BLL;
@@ -15,6 +15,7 @@ using GESI.ERP.Ventas.V3.BLL;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Extensions;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Session;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -238,6 +239,15 @@ builder.Services.AddCors(options =>
            policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod().WithExposedHeaders("MiHeaderPersonalizado"); ;
        });
 });
+
+builder.Services.Configure<MonitorHolaOptions>(builder.Configuration.GetSection("MonitorHola"));
+builder.Services.AddHttpClient(MonitorHola.HttpClientName, c =>
+{
+    c.Timeout = TimeSpan.FromSeconds(15);
+    c.MaxResponseContentBufferSize = 64 * 1024;
+    c.DefaultRequestHeaders.UserAgent.ParseAdd("ERP-API-MonitorHola");
+}).RemoveAllLoggers();   // sin esto, .NET registra cada request y cada falla con el stack trace completo
+builder.Services.AddHostedService<MonitorHola>();
 
 var app = builder.Build();
 
