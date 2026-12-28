@@ -50,6 +50,8 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
         Task<List<cPDFComprobante>> DevolverJSONPDF(List<dClavesComprobante>? lstClaves, string subTipo);
 
         Task<byte[]?> DescargarPDF(int empresaID, string archivo);
+
+        cResponseComprobantesPorCodigoDeImportacion GetByCodigosDeImportacion(List<string>? lstCodigos);
     }
 
     /// <summary>
@@ -75,6 +77,60 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
         // Igual que la V2: un solo Save a la vez por tipo de comprobante, para que dos requests simultáneos no se pisen la numeración
         private static readonly object _lockPedidos = new object();
         private static readonly object _lockCobros = new object();
+
+        private const int MaxCodigosDeImportacion = 100;
+
+        /// <summary>
+        /// NUEVO respecto de la V2: dice, por cada código de importación, si está grabado en el ERP y en qué comprobante
+        /// (pedidos, cobros o cualquier comprobante de venta). Sirve para que el integrador concilie lo que mandó.
+        ///
+        /// Se consulta de a un código: el GetListByCodigoDeImportacion del Core con varios códigos solo devuelve los del
+        /// último y no dice a qué código corresponde cada comprobante.
+        /// Los pedidos y cobros con el formato de la API vieja se graban como "usuario_código": si el código no aparece
+        /// tal cual, se busca también con el prefijo del usuario de la sesión.
+        /// </summary>
+        public cResponseComprobantesPorCodigoDeImportacion GetByCodigosDeImportacion(List<string>? lstCodigos)
+        {
+            Stopwatch stopwatch = Stopwatch.StartNew();
+
+            List<string> lstABuscar = (lstCodigos ?? new List<string>()).Where(x => !string.IsNullOrWhiteSpace(x))
+                                                                         .Select(x => x.Trim())
+                                                                         .Distinct()
+                                                                         .ToList();
+
+            if (lstABuscar.Count == 0)
+                throw new cCodigoNoDetalladoException("No se detallaron los códigos de importación");   // → 400
+
+            if (lstABuscar.Count > MaxCodigosDeImportacion)
+                throw new cCodigoNoDetalladoException("Se pueden consultar hasta " + MaxCodigosDeImportacion + " códigos de importación por llamada");   // → 400
+
+            cResponseComprobantesPorCodigoDeImportacion oRespuesta = new cResponseComprobantesPorCodigoDeImportacion();
+            oRespuesta.resultados = new List<dComprobantesPorCodigoDeImportacion>();
+
+            foreach (string strCodigo in lstABuscar)
+            {
+                List<dClaveComprobanteDeVenta>? lstClaves = comprobanteDeVentaBLL.GetListByCodigoDeImportacion(new List<string> { strCodigo });
+
+                if ((lstClaves == null || lstClaves.Count == 0) && !string.IsNullOrEmpty(Sesion.Usuario))
+                    lstClaves = comprobanteDeVentaBLL.GetListByCodigoDeImportacion(new List<string> { Sesion.Usuario + "_" + strCodigo });
+
+                oRespuesta.resultados.Add(new dComprobantesPorCodigoDeImportacion
+                {
+                    codigoDeImportacion = strCodigo,
+                    encontrado = lstClaves?.Count > 0,
+                    comprobantes = lstClaves ?? new List<dClaveComprobanteDeVenta>()
+                });
+            }
+
+            oRespuesta.success = true;
+
+            int intEncontrados = oRespuesta.resultados.Count(x => x.encontrado);
+            LoguearInfo("Success MovimientosDeClientes GetByCodigosDeImportacion Consultados:" + lstABuscar.Count + " Encontrados:" + intEncontrados +
+                        (intEncontrados < lstABuscar.Count ? " NoEncontrados:" + string.Join(",", oRespuesta.resultados.Where(x => !x.encontrado).Select(x => x.codigoDeImportacion)) : ""),
+                        Endpoint.Ventas.Comprobantes.PorCodigosDeImportacion(), stopwatch, lstABuscar.Count, 0, 0);
+
+            return oRespuesta;
+        }
 
         /// <summary>
         /// Devuelve los comprobantes pedidos por clave (empresa, comprobante, serie, punto de venta, numero)
@@ -379,7 +435,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                     {
                         foreach (cComprobanteVenta oComprobanteImportado in lstComprobantesImportados)
                         {
-                            LoguearComprobante("Comprobante Importado : " + oComprobanteImportado.ComprobanteID + ";" + oComprobanteImportado.Serie + ";" + oComprobanteImportado.PuntoDeVentaID + ";" + oComprobanteImportado.Numero,
+                            LoguearComprobante("Comprobante Importado : " + oComprobanteImportado.ComprobanteID + ";" + oComprobanteImportado.Serie + ";" + oComprobanteImportado.PuntoDeVentaID + ";" + oComprobanteImportado.Numero + ";" + oComprobanteImportado.CodigoDeImportacion,
                                                tTiposDeError.tInformativo, strEndpoint, stopwatch);
 
                             lstRespuestaSave.Add(ConvertirComprobanteDeVentaASaveMovimientos(oComprobanteImportado, true));
@@ -560,7 +616,7 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                 {
                     foreach (cComprobanteCobro oComprobanteImportado in lstComprobantesDeCobroGrabados)
                     {
-                        LoguearComprobante("Cobro Importado : " + oComprobanteImportado.ComprobanteID + ";" + oComprobanteImportado.Serie + ";" + oComprobanteImportado.PuntoDeVentaID + ";" + oComprobanteImportado.Numero,
+                        LoguearComprobante("Cobro Importado : " + oComprobanteImportado.ComprobanteID + ";" + oComprobanteImportado.Serie + ";" + oComprobanteImportado.PuntoDeVentaID + ";" + oComprobanteImportado.Numero + ";" + oComprobanteImportado.CodigoDeImportacion,
                                            tTiposDeError.tInformativo, strEndpoint, stopwatch);
 
                         lstRespuestaSave.Add(ConvertirComprobanteDeCobroASaveMovimientos(oComprobanteImportado, true));

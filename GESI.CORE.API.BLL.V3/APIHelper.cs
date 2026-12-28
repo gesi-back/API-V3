@@ -529,6 +529,9 @@ namespace GESI.CORE.API.BLL.V3
                 public static string Pendientes()
                     => $"{Path}/GetComprobantesPendientes";
 
+                    public static string PorCodigosDeImportacion()
+                        => $"{Path}/GetByCodigosDeImportacion";
+
                 public static string Devolucion(string accion)
                     => $"{Path}/Devolucion/{accion}";
 
