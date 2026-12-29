@@ -61,6 +61,18 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// </summary>
         [HttpPost("Create")]
         public ActionResult<cResponseMovimientoDeStock> Create([FromBody] cMovimientoDeStock? oMovimiento)
-            => Responder(() => MovimientosDeStockMgr.Save(oMovimiento, (int)ClaseDeComprobante.Productos_TomaDeInventario));
+        {
+            ActionResult<cResponseMovimientoDeStock> oResultado = Responder(() => MovimientosDeStockMgr.Save(oMovimiento, (int)ClaseDeComprobante.Productos_TomaDeInventario));
+
+            // NUEVO respecto de la V2: si el Core rechazó el comprobante responde 400 con los motivos, igual que Ingresos y Ajustes
+            // (la V2 respondía 200 con success = false)
+            OkObjectResult? oOk = oResultado.Result as OkObjectResult;
+            cResponseMovimientoDeStock? oRespuesta = oOk?.Value as cResponseMovimientoDeStock;
+
+            if (oRespuesta != null && !oRespuesta.success && oRespuesta.error != null)
+                return BadRequest(oRespuesta);
+
+            return oResultado;
+        }
     }
 }

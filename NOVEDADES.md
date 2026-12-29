@@ -17,7 +17,7 @@ empezá por [Qué revisar si venís de la V2](#qué-revisar-si-venís-de-la-v2).
   `3.0.20261229.1530`. El tercer número es la fecha en que se generó (AAAAMMDD).
 - La misma versión aparece arriba de todo en Swagger (`/swagger`).
 
-Una instalación incluye todos los cambios de este archivo con fecha **anterior o igual** a la de su versión.
+Una instalación incluye todos los cambios de esta lista con fecha **anterior o igual** a la de su versión.
 Ejemplo: la `3.0.20261222.xxxx` ya trae lo del 22/12/2026, pero todavía no lo del 23/12/2026.
 
 ---
@@ -33,14 +33,16 @@ Revisá estos puntos antes de apuntar un cliente de la V2 a la V3.
      - el alta de comprobantes de compra sin comprobantes;
      - Usuarios, Asientos y Cuentas sin su código obligatorio;
      - `CanalesDeVenta/GetItem` sin `canalDeVentaID`;
-     - `AlmacenesDestinoTransferencia` sin `almacenID`.
+     - `AlmacenesDestinoTransferencia` sin `almacenID`;
+     - el alta de egresos, transferencias y tomas de inventario de stock que el ERP rechaza (desde el 29/12/2026).
+       Ingresos y ajustes ya respondían `400`.
    - Algunos casos que terminaban en `500` ahora también son `400`:
      - una fecha mal escrita (Existencias, Precios, Repartos);
      - un body de comprobante de venta que no se puede leer;
      - el `GetItem` de comprobantes de venta sin claves;
      - el alta de comprobantes de stock sin comprobantes.
    - `Proveedores/GetItem` con un proveedor que no existe responde `404`. Antes era `400`.
-   - Si tu cliente esperaba siempre `200`, o decidía según el status HTTP, revisalo. Ver [Errores](#errores).
+   - Si tu cliente esperaba siempre `200`, o decidía según el status HTTP, revisalo. Ver [Errores](#errores), al final (en Swagger, la sección 8 de la guía).
 2. **Body o parámetros mal formados (Incompatible).**
    - Un JSON inválido o con tipos incorrectos (texto donde va un número, una fecha que no se puede leer) ahora
      responde `400` con el mismo formato que el resto de la API: `success: false` y `error`.
@@ -68,6 +70,11 @@ Revisá estos puntos antes de apuntar un cliente de la V2 a la V3.
 
 ## 29/12/2026
 
+- **Cambio — alta de comprobantes de stock (`POST api/Stock/Comprobantes/.../Create`): un rechazo del ERP responde `400`.**
+  - En Egresos, Transferencias y TomaDeInventario, un comprobante que el ERP no graba responde `400` con los motivos en
+    `error.message`. Antes respondía `200` con `success: false`. Ingresos y Ajustes ya respondían `400`.
+  - Si el ERP no graba el comprobante y no informa el motivo, responde `400` con el mensaje "El comprobante de stock
+    no se grabó y el ERP no informó el motivo". Antes respondía `200` con `success: false` y sin `error`.
 - **Cambio — `GET api/Maestros/Productos/GetItem`: `productoID` tiene que ser un solo código.**
   - Si tiene más de 14 caracteres o lleva comas, responde `400` (`error.code` 4041). Antes se mandaba igual a la
     base y se devolvía el primer producto que apareciera.

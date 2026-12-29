@@ -16,7 +16,9 @@ namespace GESI.CORE.API.Web.V3.Middleware
     /// </summary>
     public sealed class RegistroDeSolicitudesMiddleware(RequestDelegate next)
     {
-        private const int MaximoBody = 8 * 1024;
+        // Body que se guarda en el detalle de un error. Alcanza para el JSON completo de un comprobante con muchos ítems
+        // (ej. un ingreso de stock rechazado); solo se lee cuando hubo un error.
+        private const int MaximoBody = 256 * 1024;
 
         // Lo que no se registra: Swagger, archivos del navegador y api/Health (un monitor lo consulta cada pocos segundos;
         // sus fallas se registran igual en el log de errores, desde HealthController)

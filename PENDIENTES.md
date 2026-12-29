@@ -5,7 +5,7 @@
 | 1 | Ricart | Dar de alta artículos nuevos y modificar los existentes desde la API | Pendiente (a confirmar con Ricart: los endpoints ya existen) |
 | 2 | General | `GetComprobantesPendientes` lento en remoto (trae todos los pendientes y pagina en memoria) | Pendiente (definir solución) |
 | 3 | General | Pedidos simultáneos atendidos en fila | Pendiente (probar el mínimo de hilos) |
-| 4 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente (archivo creado; falta Swagger y Publicar) |
+| 4 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente (falta el aviso en Publicar) |
 
 ## 1. Ricart: alta y modificación de artículos
 
@@ -45,5 +45,5 @@
   usa la API, no con los títulos de los commits.
 - Falta:
   - [x] Crear `NOVEDADES.md` con lo hecho en la V3 (hecho el 29/12/2026). Mantenerlo al día con cada cambio visible para los integradores.
-  - [ ] Mostrar las últimas versiones en la descripción de Swagger (cada instalación ve las de su versión).
-  - [ ] Que `Publicar.ps1` lo copie en el zip y avise si hay commits nuevos sin entrada en `NOVEDADES.md`.
+  - [x] Mostrar las novedades en la descripción de Swagger (sección 12 de la guía; cada instalación ve las de su versión).
+  - [ ] Que `Publicar.ps1` avise si hay commits nuevos sin entrada en `NOVEDADES.md` (el archivo ya va en el zip, en `Documentacion\`).

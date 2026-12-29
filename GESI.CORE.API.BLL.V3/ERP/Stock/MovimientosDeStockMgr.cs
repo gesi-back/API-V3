@@ -199,15 +199,28 @@ namespace GESI.CORE.API.BLL.V3.ERP.Stock
             }
             else
             {
+                string strErrores = "";
                 if (dicc?.Count > 0)
                 {
-                    string strErrores = "";
                     foreach (KeyValuePair<string, (string, string)> oErrores in dicc)
                     {
                         strErrores = strErrores + " | " + oErrores.Value.Item1;
                     }
-                    oRespuesta.error = new cError((int)cCodigosError.cErrorInternoAplicacion, strErrores, ApiErrors.errInternalServerError);
                 }
+
+                // NUEVO respecto de la V2: si el Core no grabó el comprobante y no dijo por qué, se informa igual
+                // (la V2 respondía 200 con success = false y sin error). El controller responde 400.
+                if (strErrores == "")
+                    strErrores = "El comprobante de stock no se grabó y el ERP no informó el motivo";
+
+                oRespuesta.error = new cError((int)cCodigosError.cErrorInternoAplicacion, strErrores, ApiErrors.errInternalServerError);
+
+                // NUEVO respecto de la V2: el rechazo queda en logs\errors con los motivos completos. Al haber un error
+                // logueado, el middleware de solicitudes guarda en logs\errors\detalle el JSON recibido.
+                Logger.LoguearSucesosAPI("MovimientosDeStock Create rechazado ClaseDeComprobante:" + claseDeComprobanteID +
+                                         " | EmpresaID: " + Sesion.EmpresaID + " | Motivos: " + strErrores.TrimStart(' ', '|'),
+                                         tTiposDeError.tError, Sesion.Usuario, DevolverEndpoint(claseDeComprobanteID, "Create"),
+                                         Sesion.EmpresaID, Sesion.SucursalID);
             }
 
             LoguearInfo("MovimientosDeStock Create ClaseDeComprobante:" + claseDeComprobanteID + " Resultado:" + oRespuesta.success,
