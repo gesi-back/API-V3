@@ -2,6 +2,7 @@
 
 Esta guía explica cómo autenticarse y las reglas generales de la API GESI.
 El detalle de cada endpoint (parámetros, body y estructura de la respuesta) está más abajo, agrupado por módulo.
+Los cambios de cada versión (qué hay de nuevo y qué revisar si venís de la V2) están en la sección 12, al final de esta guía.
 
 ---
 

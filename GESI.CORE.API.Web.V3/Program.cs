@@ -101,11 +101,17 @@ builder.Services.AddSwaggerGen(options =>
                             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
     versionAPI = versionAPI.Split('+')[0];   // sin el "+hashDelCommit"
 
+    // NUEVO respecto de la V2: debajo de la guía, las novedades de la API (NOVEDADES.md de la raíz del repo)
+    string rutaNovedades = Path.Combine(AppContext.BaseDirectory, "Documentacion", "NOVEDADES.md");
+    string descripcion = File.Exists(rutaGuia) ? File.ReadAllText(rutaGuia) : "";
+    if (File.Exists(rutaNovedades))
+        descripcion = descripcion.TrimEnd() + "\n\n---\n\n" + GESI.CORE.API.Web.V3.Swagger.NovedadesEnSwagger.Adaptar(File.ReadAllText(rutaNovedades));
+
     options.SwaggerDoc("v1", new OpenApiInfo
     {
         Title = "API GESI",
         Version = versionAPI,
-        Description = File.Exists(rutaGuia) ? File.ReadAllText(rutaGuia) : null,
+        Description = descripcion != "" ? descripcion : null,
         Contact = new OpenApiContact
         {
             Name = "Soporte tecnico API",

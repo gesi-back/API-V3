@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <None Update="Documentacion/GuiaDelProgramador.md" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\NOVEDADES.md" Link="Documentacion\NOVEDADES.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
