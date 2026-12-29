@@ -209,7 +209,7 @@ namespace GESI.CORE.API.Web.V3.Controllers
         /// | `TalleID` | Código del talle del producto (ver api/Maestros/Talles/GetItem). 0 = sin talle. |
         /// | `ColorID` | Código del color del producto (ver api/Maestros/Colores/GetItem). 0 = sin color. |
         /// </remarks>
-        /// <param name="productoID">Código de producto (obligatorio)</param>
+        /// <param name="productoID">Código de producto (obligatorio). Un solo código, hasta 14 caracteres y sin comas; una descripción o una lista se rechaza con 400</param>
         /// <param name="canalDeVentaID">Código de canal de venta</param>
         /// <param name="costos">Define si se incluyen los costos por proveedor</param>
         /// <param name="imagenes">Define si se incluyen las imágenes del producto</param>

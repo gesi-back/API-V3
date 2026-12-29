@@ -1049,6 +1049,11 @@ namespace GESI.CORE.API.BLL.V3.ERP.Maestros
                 // Segunda decodificación
                 productoID = WebUtility.UrlDecode(decodificado1);
 
+                // NUEVO respecto de la V2: productoID tiene que ser un único código de producto (hasta 14 caracteres, sin comas).
+                // Antes una descripción o una lista separada por comas llegaba al Core y se devolvía el primer producto encontrado.
+                if (productoID.Length > 14 || productoID.Contains(','))
+                    throw new cCodigoNoDetalladoException("El parametro productoID debe ser un único código de producto (hasta 14 caracteres, sin comas), no una descripción ni una lista: " + productoID);
+
 
                 lstProductos = productosBLL.GetList(productoID,
                                                                             CanalesDeVenta.ToArray(),

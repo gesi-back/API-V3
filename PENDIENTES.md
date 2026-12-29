@@ -5,7 +5,7 @@
 | 1 | Ricart | Dar de alta artículos nuevos y modificar los existentes desde la API | Pendiente (a confirmar con Ricart: los endpoints ya existen) |
 | 2 | General | `GetComprobantesPendientes` lento en remoto (trae todos los pendientes y pagina en memoria) | Pendiente (definir solución) |
 | 3 | General | Pedidos simultáneos atendidos en fila | Pendiente (probar el mínimo de hilos) |
-| 4 | General | GetItem de productos: rechazar una descripción en lugar de un código | Pendiente |
+| 4 | General | GetItem de productos: exigir que el código devuelto sea el pedido (descripciones cortas) | Pendiente (opcional, revisar el SP) |
 | 5 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente |
 
 ## 1. Ricart: alta y modificación de artículos
@@ -40,14 +40,13 @@
   - [ ] Probar en el servidor y mirar el CPU durante la prueba (si está al 100%, el problema es otro).
   - [ ] Si mejora: pasarlo a `Program.cs` (`ThreadPool.SetMinThreads`), porque `Publicar.ps1` pisa el runtimeconfig.
 
-## 4. GetItem de productos: rechazar descripciones
+## 4. GetItem de productos: coincidencia exacta del código
 
-- GetItem pasa `productoID` tal cual a `ProductosBLL.GetList`, que espera códigos separados por coma; la API se queda
-  con el primer producto que devuelve el SP.
+- Ya está: un `productoID` de más de 14 caracteres o con comas se rechaza con 400 (`ProductosMgr.GetItem`).
+- Una descripción corta y sin comas (ej. `TORNILLO`) pasa la validación y llega al SP.
 - Falta:
-  - [ ] Validar el formato (hasta 14 caracteres, sin comas) y responder 400 si no cumple.
   - [ ] Opcional: exigir que el código devuelto sea el pedido (404 si no). Ojo: deja de encontrar por código de barras
-        o código adicional, si el SP lo hace y algún cliente lo usa así.
+        o código adicional, si el SP lo hace y algún cliente lo usa así. Revisar el SP antes.
 
 ## 5. `NOVEDADES.md` para los integradores
 
