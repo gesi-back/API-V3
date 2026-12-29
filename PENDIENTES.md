@@ -5,8 +5,7 @@
 | 1 | Ricart | Dar de alta artículos nuevos y modificar los existentes desde la API | Pendiente (a confirmar con Ricart: los endpoints ya existen) |
 | 2 | General | `GetComprobantesPendientes` lento en remoto (trae todos los pendientes y pagina en memoria) | Pendiente (definir solución) |
 | 3 | General | Pedidos simultáneos atendidos en fila | Pendiente (probar el mínimo de hilos) |
-| 4 | General | GetItem de productos: exigir que el código devuelto sea el pedido (descripciones cortas) | Pendiente (opcional, revisar el SP) |
-| 5 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente |
+| 4 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente (archivo creado; falta Swagger y Publicar) |
 
 ## 1. Ricart: alta y modificación de artículos
 
@@ -40,19 +39,11 @@
   - [ ] Probar en el servidor y mirar el CPU durante la prueba (si está al 100%, el problema es otro).
   - [ ] Si mejora: pasarlo a `Program.cs` (`ThreadPool.SetMinThreads`), porque `Publicar.ps1` pisa el runtimeconfig.
 
-## 4. GetItem de productos: coincidencia exacta del código
-
-- Ya está: un `productoID` de más de 14 caracteres o con comas se rechaza con 400 (`ProductosMgr.GetItem`).
-- Una descripción corta y sin comas (ej. `TORNILLO`) pasa la validación y llega al SP.
-- Falta:
-  - [ ] Opcional: exigir que el código devuelto sea el pedido (404 si no). Ojo: deja de encontrar por código de barras
-        o código adicional, si el SP lo hace y algún cliente lo usa así. Revisar el SP antes.
-
-## 5. `NOVEDADES.md` para los integradores
+## 4. `NOVEDADES.md` para los integradores
 
 - Un archivo en el repo con una entrada por versión (Nuevo / Cambio / Corrección / Incompatible), escrito para quien
   usa la API, no con los títulos de los commits.
 - Falta:
-  - [ ] Crear `NOVEDADES.md` con lo hecho en la V3.
+  - [x] Crear `NOVEDADES.md` con lo hecho en la V3 (hecho el 29/12/2026). Mantenerlo al día con cada cambio visible para los integradores.
   - [ ] Mostrar las últimas versiones en la descripción de Swagger (cada instalación ve las de su versión).
   - [ ] Que `Publicar.ps1` lo copie en el zip y avise si hay commits nuevos sin entrada en `NOVEDADES.md`.
