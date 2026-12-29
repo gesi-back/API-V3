@@ -203,15 +203,6 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     sharedSecret = GESI.CORE.V3.SEC.Seguridad.UserSecretGet("SharedSecret", ruta);
                 }
 
-                // PRUEBA (quitar cuando se confirme que los secretos se leen bien): qué claves y valores levantó.
-                // El SharedSecret no se escribe completo: largo, primer/último carácter y huella SHA-256 para compararla.
-                apiLogger.LoguearNotificacionRemota("PRUEBA",
-                    "Claves leídas | Ruta: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto) +
-                    " | Usuario del proceso: " + Environment.UserName +
-                    " | Url: " + (string.IsNullOrEmpty(url) ? "(vacía)" : url) +
-                    " | SharedSecret: " + DescribirSecreto(sharedSecret),
-                    usuario, endpoint, empresaID);
-
                 if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(sharedSecret))
                 {
                     // NUEVO respecto de la V2: queda como error (antes era info y se perdía entre las demás líneas)
@@ -260,20 +251,6 @@ namespace GESI.CORE.API.Web.V3.Controllers
                     "Excepción al enviar: " + motivo + " | Ruta secretos: " + (ruta ?? GESI.CORE.V3.SEC.Seguridad.UserSecretsRutaPorDefecto),
                     usuario, endpoint, empresaID);
             }
-        }
-
-        /// <summary>
-        /// PRUEBA: describe un secreto sin escribirlo. Ej: "largo 32, empieza con 'a', termina con 'z', SHA-256 1A2B3C4D".
-        /// La huella son los primeros 8 caracteres hexadecimales del SHA-256 del valor en UTF-8.
-        /// </summary>
-        private static string DescribirSecreto(string? valor)
-        {
-            if (string.IsNullOrEmpty(valor))
-                return "(vacío)";
-
-            string huella = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor))).Substring(0, 8);
-            return "largo " + valor.Length + ", empieza con '" + valor[0] + "', termina con '" + valor[^1] + "', SHA-256 " + huella +
-                   (valor != valor.Trim() ? " (ATENCIÓN: tiene espacios al principio o al final)" : "");
         }
 
         /// <summary>

@@ -59,7 +59,7 @@ namespace GESI.CORE.API.BLL.V3.CORE
         /// NUEVO respecto de la V2: una línea por cada intento de notificación remota de error (enviada o fallida),
         /// en notificaciones\logAPI-NotificacionesSemana{lunes}.txt, para revisar si los avisos están saliendo.
         /// </summary>
-        /// <param name="resultado">ENVIADA, FALLO o PRUEBA</param>
+        /// <param name="resultado">ENVIADA o FALLO</param>
         void LoguearNotificacionRemota(string resultado, string descripcion, string? usuario, string? endpoint, int empresaID, int codigo = 0);
     }
 
