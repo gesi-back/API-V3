@@ -65,8 +65,19 @@ Revisá estos puntos antes de apuntar un cliente de la V2 a la V3.
    - El `pageSize` pedido se ajusta al máximo que permite la habilitación del usuario, en todos los listados.
    - El tamaño realmente usado viene en `paginacion.tamañoPagina`. Para recorrer todo un listado, usá
      `paginacion.totalPaginas`.
+8. **Comprobantes de venta: se quitó `importeDescuento` (Incompatible).** Desde el 30/12/2026 las respuestas ya
+   no traen `importeDescuento`. Usá `descuentoImporte`, que tiene el mismo valor. Ver
+   [30/12/2026](#30122026).
 
 ---
+
+## 30/12/2026
+
+- **Incompatible — comprobantes de venta: se quitó el campo `importeDescuento`.**
+  - Era un duplicado de `descuentoImporte` (importe neto del descuento general del comprobante) y devolvía
+    siempre el mismo valor. Las respuestas de comprobantes de venta ya no lo incluyen.
+  - Si tu cliente lo leía, pasá a leer `descuentoImporte`.
+  - Si lo mandás en el body de un alta, se ignora, igual que antes. El descuento se informa en `descuentoImporte`.
 
 ## 29/12/2026
 

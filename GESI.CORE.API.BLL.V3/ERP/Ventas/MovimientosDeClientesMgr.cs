@@ -1255,7 +1255,6 @@ namespace GESI.CORE.API.BLL.V3.ERP.Ventas
                 oComprobanteVenta.ImporteNeto = oMovimiento.ImporteNeto;
                 oComprobanteVenta.ImporteExento = oMovimiento.ImporteExento;
                 oComprobanteVenta.ImporteNoGravado = oMovimiento.ImporteNoGravado;
-                oComprobanteVenta.ImporteDescuento = oMovimiento.ImporteDescuento;
                 oComprobanteVenta.ImporteIVAGeneral = oMovimiento.ImporteIVAGeneral;
                 oComprobanteVenta.ImporteIVAAdicional = oMovimiento.ImporteIVAAdicional;
                 oComprobanteVenta.ImporteImpuestos = oMovimiento.ImporteImpuestos;

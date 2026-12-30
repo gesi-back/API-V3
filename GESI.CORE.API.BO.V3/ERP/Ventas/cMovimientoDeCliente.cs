@@ -71,7 +71,6 @@ namespace GESI.CORE.API.BO.V3.ERP.Ventas
             AgrupacionID = padre.AgrupacionID;
             ImporteNeto = padre.ImporteNeto;
             ImporteExento = padre.ImporteExento;
-            ImporteDescuento = padre.ImporteDescuento;
             ImporteIVAGeneral = padre.ImporteIVAGeneral;
             ImporteIVAAdicional = padre.ImporteIVAAdicional;
             ImporteImpuestos = padre.ImporteImpuestos;

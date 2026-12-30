@@ -6,6 +6,7 @@
 | 2 | General | `GetComprobantesPendientes` lento en remoto (trae todos los pendientes y pagina en memoria) | Pendiente (definir solución) |
 | 3 | General | Pedidos simultáneos atendidos en fila | Pendiente (probar el mínimo de hilos) |
 | 4 | General | `NOVEDADES.md`: registro de cambios para los integradores, visible en Swagger | Pendiente (falta el aviso en Publicar) |
+| 5 | General | Endpoint de ventas por producto (filtros por fechas, proveedor, empresa y sucursal; notas de crédito descontadas o aparte) | Pendiente (definir con el Core) |
 
 ## 1. Ricart: alta y modificación de artículos
 
@@ -47,3 +48,18 @@
   - [x] Crear `NOVEDADES.md` con lo hecho en la V3 (hecho el 29/12/2026). Mantenerlo al día con cada cambio visible para los integradores.
   - [x] Mostrar las novedades en la descripción de Swagger (sección 12 de la guía; cada instalación ve las de su versión).
   - [ ] Que `Publicar.ps1` avise si hay commits nuevos sin entrada en `NOVEDADES.md` (el archivo ya va en el zip, en `Documentacion\`).
+
+## 5. Endpoint de ventas por producto
+
+- Devolver las cantidades e importes vendidos de cada producto.
+- Filtros:
+  - fecha desde y fecha hasta;
+  - proveedor;
+  - empresa y sucursal.
+- Notas de crédito: que se puedan pedir **descontadas** de las ventas o **informadas aparte** (por ejemplo, un parámetro S/N).
+- No encontré en el Core un método de ventas por producto: hay que agregarlo en el BLL antes de armar el endpoint.
+- Falta definir:
+  - [ ] Qué comprobantes cuentan como venta (facturas, notas de débito, ¿remitos?) y en qué unidades e importes (con o sin impuestos, divisa).
+  - [ ] Si "proveedor" es el proveedor habitual del producto o el de cada compra.
+  - [ ] Si la empresa y la sucursal son filtros o salen de la sesión (`empresaID` / `sucursalID`), y si se puede pedir más de una.
+  - [ ] Método en el BLL del Core, endpoint en la API (ruta y respuesta paginada) y entrada en `NOVEDADES.md`.
