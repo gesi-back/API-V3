@@ -71,6 +71,21 @@ Revisá estos puntos antes de apuntar un cliente de la V2 a la V3.
 
 ---
 
+## 31/12/2026
+
+- **Nuevo — `GET api/Ventas/Reportes/VentasPorProducto`: resumen de ventas por producto.**
+  - Parámetros: `fechaDesde` y `fechaHasta` (obligatorias, AAAA-MM-DD, inclusive), `proveedorID` (0 = todos),
+    `pageNumber` y `pageSize`. La empresa es la de la sesión.
+  - Respuesta: `ventasPorProducto`, con una fila por producto y proveedor (`productoID`, `proveedorID`), y `paginacion`.
+  - Cada fila trae lo vendido en facturas y notas de débito (`vendidoU1`, `vendidoU2`, `vendidoImporteNeto`,
+    `vendidoImporteTotal`), las notas de crédito (`notaCreditoU1`, `notaCreditoU2`, `notaCreditoImporteNeto`,
+    `notaCreditoImporteTotal`) y el neto, que es lo vendido menos las notas de crédito (`cantidadNetaU1`, `cantidadNetaU2`,
+    `importeNetoNeto`, `importeTotalNeto`). Los importes `...Neto` son sin impuestos y los `...Total`, con impuestos.
+  - Para las ventas con las notas de crédito descontadas usá los campos netos. Para verlas aparte, los `vendido...` y
+    `notaCredito...`.
+  - Sin fechas, o con la fecha hasta menor a la desde, responde `400`. Si no hay ventas, `200` con `error` "No se
+    encontraron ventas para los parametros seleccionados".
+
 ## 30/12/2026
 
 - **Incompatible — comprobantes de venta: se quitó el campo `importeDescuento`.**

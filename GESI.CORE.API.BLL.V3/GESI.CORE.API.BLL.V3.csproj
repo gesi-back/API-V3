@@ -69,6 +69,12 @@
     <Reference Include="GESI.ERP.Ventas.V3.BO">
       <HintPath>I:\Desarrollo\VersCom.Net\DLL Core V3\GESI.ERP.Ventas.V3.BO.dll</HintPath>
     </Reference>
+    <Reference Include="GESI.CORE.V3.DAL">
+      <HintPath>I:\Desarrollo\VersCom.Net\DLL Core V3\GESI.CORE.V3.DAL.dll</HintPath>
+    </Reference>
+    <Reference Include="GESI.ERP.Ventas.V3.DAL">
+      <HintPath>I:\Desarrollo\VersCom.Net\DLL Core V3\GESI.ERP.Ventas.V3.DAL.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
   <ItemGroup>

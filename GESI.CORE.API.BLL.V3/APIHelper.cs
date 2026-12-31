@@ -545,6 +545,9 @@ namespace GESI.CORE.API.BLL.V3
                     => $"{Path}/NotasDeDebito/{accion}";
 
             }
+
+            public static string Reportes(string accion)
+                => $"{Base}/Reportes/{accion}";
         }
 
         // ========================

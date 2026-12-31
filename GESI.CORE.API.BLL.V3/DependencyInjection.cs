@@ -11,6 +11,7 @@ using GESI.ERP.Core.V3.BLL;
 using GESI.ERP.Ventas.V3.BLL;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -95,6 +96,12 @@ namespace GESI.CORE.API.BLL.V3
             services.AddScoped<IAlmacenesDestinoTransferenciaServicio, AlmacenesDestinoTransferenciaServicio>();
             services.AddScoped<IConfiguracionesServicio, ConfiguracionesServicio>();
             services.AddScoped<IReportesContables, ReportesContables>();
+            services.AddScoped<IReportesVentasServicio, ReportesVentasServicio>();
+
+            // Resumen de ventas por producto del Core: el registro por convención de AddGesiERPVentas no lo toma
+            // (busca clases terminadas en BLL/DAL con interfaz "I" + nombre de la clase), por eso se registra acá.
+            services.TryAddSingleton<GESI.ERP.Ventas.V3.DAL.Reportes.IVentaResumenPorProductoDAL, GESI.ERP.Ventas.V3.DAL.Reportes.cVentaResumenPorProductoDAL>();
+            services.TryAddScoped<GESI.ERP.Ventas.V3.BLL.Reportes.IVentaResumenPorProductoManager, GESI.ERP.Ventas.V3.BLL.Reportes.cVentaResumenPorProductoManager>();
             
 
 
